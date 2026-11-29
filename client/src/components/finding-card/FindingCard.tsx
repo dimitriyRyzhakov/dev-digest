@@ -23,14 +23,18 @@ import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "@/lib/github-urls";
 import { s } from "./styles";
 
+export interface FindingSource {
+  repoFullName?: string | null;
+  headSha?: string | null;
+}
+
 export function FindingCard({
   f,
   focused,
   defaultExpanded,
   onAction,
   pending,
-  repoFullName,
-  headSha,
+  source,
   inline = false,
 }: {
   f: FindingRecord;
@@ -40,15 +44,15 @@ export function FindingCard({
   inline?: boolean;
   onAction?: (action: FindingActionKind, reply?: string) => void;
   pending?: boolean;
-  repoFullName?: string | null;
-  headSha?: string | null;
+  /** Where the finding's file lives on GitHub; both parts set → file:line links there. */
+  source?: FindingSource;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
-    repoFullName && headSha
-      ? githubBlobUrl(repoFullName, headSha, f.file, f.start_line, f.end_line)
+    source?.repoFullName && source.headSha
+      ? githubBlobUrl(source.repoFullName, source.headSha, f.file, f.start_line, f.end_line)
       : undefined;
   const accepted = !!f.accepted_at;
   const dismissed = !!f.dismissed_at;

@@ -2,9 +2,7 @@
    PR's files and total them for the header; pick the review findings the diff
    shows and count them for the group / toggle counters. */
 import { SmartDiffRole as SmartDiffRoleEnum } from "@devdigest/shared/contracts/brief";
-import { Severity as SeverityEnum } from "@devdigest/shared/contracts/findings";
 import type { FindingRecord, ReviewRecord } from "@devdigest/shared";
-import type { GroupFindingSummary } from "../SmartDiffGroup";
 import type { PrFile, SmartDiff, SmartDiffRole } from "@/lib/types";
 
 /** Reviewer reading order — the contract enum is declared in display order. */
@@ -91,18 +89,6 @@ export function filesWithOpenFindings(
   byPath: ReadonlyMap<string, readonly FindingRecord[]>,
 ): number {
   return paths.filter((p) => (byPath.get(p) ?? []).some(isOpen)).length;
-}
-
-/** Group header counter; `null` when no file in the group has an open finding. */
-export function groupSummary(
-  files: readonly PrFile[],
-  byPath: ReadonlyMap<string, readonly FindingRecord[]>,
-): GroupFindingSummary | null {
-  const paths = files.map((f) => f.path);
-  const open = new Set(paths.flatMap((p) => (byPath.get(p) ?? []).filter(isOpen).map((f) => f.severity)));
-  // The contract enum is declared worst-first (CRITICAL → SUGGESTION).
-  const severity = SeverityEnum.options.find((sev) => open.has(sev));
-  return severity ? { files: filesWithOpenFindings(paths, byPath), severity } : null;
 }
 
 export interface DiffTotals {

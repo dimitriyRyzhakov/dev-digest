@@ -92,8 +92,7 @@ export function FindingsPanel({
               focused={i === focusIdx}
               defaultExpanded={i === 0}
               pending={action.isPending}
-              repoFullName={repoFullName}
-              headSha={headSha}
+              source={{ repoFullName, headSha }}
               onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
             />
           ))

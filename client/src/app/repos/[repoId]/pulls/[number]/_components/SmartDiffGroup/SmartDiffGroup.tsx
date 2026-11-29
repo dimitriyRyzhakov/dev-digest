@@ -7,18 +7,12 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
-import type { Severity } from "@devdigest/shared";
 import { FileCard, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "@/components/finding-card";
 import type { PrFile, SmartDiffRole } from "@/lib/types";
 import { COLLAPSED_ROLES, ROLE_META } from "./constants";
+import type { GroupFindingSummary } from "./helpers";
 import { s, chevronFor, markerFor, findingDotFor } from "./styles";
-
-/** Files of the group that have open findings, and the worst open severity. */
-export interface GroupFindingSummary {
-  files: number;
-  severity: Severity;
-}
 
 interface SmartDiffGroupProps {
   role: SmartDiffRole;

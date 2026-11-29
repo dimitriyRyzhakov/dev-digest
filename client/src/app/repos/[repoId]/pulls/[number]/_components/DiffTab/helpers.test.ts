@@ -7,7 +7,6 @@ import {
   diffTotals,
   filesWithOpenFindings,
   findingsByPath,
-  groupSummary,
   hasReviewRun,
   latestReviewFindings,
   orderBySmartDiff,
@@ -166,26 +165,5 @@ describe("findingsByPath / counters", () => {
     expect(filesWithOpenFindings(["a.ts", "b.ts", "c.ts", "d.ts"], byPath)).toBe(2);
     expect(filesWithOpenFindings(["b.ts"], byPath)).toBe(0);
     expect(countOpenFindings(all)).toBe(3);
-  });
-});
-
-describe("groupSummary", () => {
-  const crit = { ...finding("x1", "x.ts"), severity: "CRITICAL" as const };
-  const dismissedCrit = { ...finding("y1", "y.ts", true), severity: "CRITICAL" as const };
-
-  it("counts files with open findings and takes the worst open severity", () => {
-    const byPath = findingsByPath([finding("a1", "a.ts"), finding("a2", "a.ts"), crit]);
-    expect(groupSummary([file("a.ts"), file("x.ts"), file("z.ts")], byPath)).toEqual({ files: 2, severity: "CRITICAL" });
-  });
-
-  it("ignores dismissed findings for both the count and the severity", () => {
-    const byPath = findingsByPath([finding("a1", "a.ts"), dismissedCrit]);
-    expect(groupSummary([file("a.ts"), file("y.ts")], byPath)).toEqual({ files: 1, severity: "WARNING" });
-  });
-
-  it("is null when the group has no open findings (empty group too)", () => {
-    const byPath = findingsByPath([dismissedCrit]);
-    expect(groupSummary([file("y.ts")], byPath)).toBeNull();
-    expect(groupSummary([], byPath)).toBeNull();
   });
 });

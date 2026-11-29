@@ -1,1 +1,2 @@
-export { SmartDiffGroup, type GroupFindingSummary } from "./SmartDiffGroup";
+export { SmartDiffGroup } from "./SmartDiffGroup";
+export { groupSummary, type GroupFindingSummary } from "./helpers";

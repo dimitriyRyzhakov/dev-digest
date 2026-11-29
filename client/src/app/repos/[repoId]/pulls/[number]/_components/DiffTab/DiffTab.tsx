@@ -18,13 +18,12 @@ import {
 } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile } from "@devdigest/shared";
-import { SmartDiffGroup } from "../SmartDiffGroup";
+import { SmartDiffGroup, groupSummary } from "../SmartDiffGroup";
 import { DIFF_ORDERS, DIFF_ORDER_LABEL_KEY, type DiffOrder } from "./constants";
 import {
   countOpenFindings,
   diffTotals,
   findingsByPath,
-  groupSummary,
   hasReviewRun,
   latestReviewFindings,
   orderBySmartDiff,

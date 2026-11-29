@@ -27,8 +27,7 @@ export function FindingList({
           defaultExpanded
           inline={inline}
           pending={api.pendingId === f.id}
-          repoFullName={api.repoFullName}
-          headSha={api.headSha}
+          source={{ repoFullName: api.repoFullName, headSha: api.headSha }}
           onAction={(action) => api.onAction(f, action)}
         />
       ))}
