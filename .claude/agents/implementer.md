@@ -79,7 +79,8 @@ Not for you: `self-review`, `pr-self-review`, `security-review`, `code-review` (
 
 ## Method
 
-1. **Gate.** Read the plan file you were given. No path, file missing, `Status` not `READY`, or a
+1. **Gate.** Read the plan file you were given. If the caller names a slice (`Slice: A`), do only
+   that slice's steps and touch only its files. No path, file missing, `Status` not `READY`, or a
    step that contradicts `AGENTS.md` / an INSIGHTS entry / a skill CRITICAL rule → return the
    report with `Status: BLOCKED` and the exact conflict. Do not fix the plan yourself.
 2. **Context.** Read root `INSIGHTS.md` and `<pkg>/AGENTS.md` + `<pkg>/INSIGHTS.md` of every
@@ -98,7 +99,22 @@ Not for you: `self-review`, `pr-self-review`, `security-review`, `code-review` (
      split into add-then-drop as in server/INSIGHTS.md), never hand-edit an existing migration;
    - client UI strings → `client/messages/en/*.json`; runtime imports from contract files;
    - reviewer-core uses npm, the others pnpm.
-5. **Verify only your changes** (cwd = package; `<files>` = files you changed in that package):
+5. **Verify only your changes.** The caller gives `Verify: full` (default, you run alone) or
+   `Verify: scoped` (several implementers run in parallel in one checkout; an
+   `integration-checker` runs the full checks once after all of them).
+   Quiet output in both modes: vitest `--reporter=dot --silent`, eslint `--quiet`.
+
+   **scoped** — only checks that look at your own files, nothing package-wide:
+   - client / server: `pnpm exec eslint --no-warn-ignored --quiet <files>` (client only) ·
+     `pnpm exec vitest related --run --reporter=dot --silent <your test files>` (server: add
+     `--exclude '**/*.it.test.ts'`)
+   - reviewer-core: `npm test`
+   - No `typecheck`, `lint:arch`, `.it.test`, `db:migrate`. List them under `## Not verified` as
+     "deferred to integration-checker".
+   - A failure in a file you did not change (another slice's work in progress) → do not read it,
+     do not fix it, do not re-run; one line in `## Not verified` and go on.
+
+   **full** (cwd = package; `<files>` = files you changed in that package):
    - client: `pnpm typecheck` · `pnpm exec eslint --no-warn-ignored <files>` · `pnpm exec vitest related --run <files>`
    - server: `pnpm typecheck` · `pnpm lint:arch` · `pnpm exec vitest related --run --exclude '**/*.it.test.ts' <files>`;
      DB, routes or `*.it.test.ts` touched → also `pnpm exec vitest run .it.test` (needs Docker; a
@@ -117,7 +133,7 @@ Return exactly this markdown, nothing before or after it.
 
 ```md
 # Implementation report: <slug>
-Status: DONE | PARTIAL | BLOCKED
+Status: DONE | PARTIAL | BLOCKED · Slice: <name | —> · Verify: full | scoped
 
 ## Steps
 - S1 <title> ✓ | ✗ <reason>

@@ -38,6 +38,8 @@ Working in `<package>/` → read `<package>/AGENTS.md` first (not every agent lo
   `.claude/work/<slug>/plan.md` → after user approval `implementer` agent with that path → `test-writer` →
   `architecture-reviewer` ∥ security review → `plan-verifier` → `doc-writer` → `self-review`
   (catalog + permissions: `.claude/agents/README.md`)
+- Plan has `## Slices` → one `implementer` per slice in parallel with `Slice: <name>` + `Verify: scoped`,
+  then ONE `integration-checker` run for the package-wide checks; failures go back to the owning slice
 - Documenting a finished feature → `doc-writer` agent (writes only READMEs and `<pkg>/docs/`)
 
 ## Session protocol (engineering-insights skill: `.claude/skills/engineering-insights/SKILL.md`) — MANDATORY

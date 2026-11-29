@@ -10,6 +10,7 @@ This file is the catalog card — method and output templates live in the agent 
 |---|---|---|---|---|
 | [planner](planner.md) | Feature / milestone spec / multi-file change → step plan bound to packages, layers, skills and INSIGHTS. No code, no architecture or security verdicts. | `opus` | Task with goal, package(s), done-criterion (spec path if any) | `# Plan` markdown, `Status: READY \| NEEDS_ANSWERS`; caller saves it to `.claude/work/<slug>/plan.md` |
 | [implementer](implementer.md) | Executes one approved plan: code + tests, runs package checks on its own changes. No reviews, no git/PR. | `inherit` | Path to `.claude/work/<slug>/plan.md` with `Status: READY` | Changed files in `client/`, `server/`, `reviewer-core/`; `# Implementation report` (`DONE \| PARTIAL \| BLOCKED`) with checks, deviations, handoff to reviewers; INSIGHTS append |
+| [integration-checker](integration-checker.md) | Runs the package-wide checks (typecheck, lint:arch, eslint, vitest related) ONCE after parallel implementers with `Verify: scoped`; maps each failure to its slice. No review, no fixes. | `haiku` | Implementers' `## Files` lists with slice names, or a base ref | `# Integration check` (`PASS \| FAIL \| NEEDS_INPUT`), ≤30 lines: checks table, failures `slice · path:line` |
 | [researcher](researcher.md) | Fact-finding in this repo (code, docs, git history) and external sources, with evidence. Never changes anything. | `sonnet` | Concrete question + scope + success criterion | Repo / external / combined report: TL;DR, conclusions with confidence, `E#` / `S#` evidence, explicit "Not found" |
 | [test-writer](test-writer.md) | Writes and extends tests only (client RTL, server unit + `*.it.test.ts`, reviewer-core, e2e flows), proves each new test can fail. A source bug → failing repro + report, never a fix. | `inherit` | READY plan + implementation report, file list / diff ref, or bug description | Test files; `# Test report` (`DONE \| PARTIAL \| BLOCKED \| NEEDS_ANSWERS`) with counts lines, can-fail proof, source bugs |
 | [architecture-reviewer](architecture-reviewer.md) | Read-only review of architecture boundaries in a diff: onion rings, frontend layers, server/client boundary, `vendor/shared` twins, reviewer-core purity. Linters as ground truth, verify pass per finding. Not security, not style. | `opus` | Diff scope (base ref / range, default `origin/main` + working tree); optional handoff / plan | `# Architecture review` (`PASS \| CHANGES_REQUESTED \| NEEDS_INPUT`), findings with `path:line`, quoted evidence, rule, `verified_by` |
@@ -25,6 +26,7 @@ clarifying questions instead of guessing.
 |---|---|---|---|---|
 | planner | Read, Grep, Glob | Write, Edit, NotebookEdit, Bash, Agent, Skill, WebSearch, WebFetch | onion-architecture, fastify-best-practices, drizzle-orm-patterns, frontend-architecture, react-best-practices, next-best-practices, zod | — (read-only by tool set) |
 | implementer | Read, Edit, Write, Bash, Grep, Glob, Skill | Agent, WebSearch, WebFetch, NotebookEdit | same 7 as planner + engineering-insights | PreToolUse hook [`hooks/implementer-guard.mjs`](hooks/implementer-guard.mjs) |
+| integration-checker | Read, Grep, Glob, Bash (allowlist) | Write, Edit, NotebookEdit, Skill, Agent, WebSearch, WebFetch | — (no skills: cheap cold start) | [`hooks/readonly-bash-guard.mjs`](hooks/readonly-bash-guard.mjs) on Bash / Read / Grep; `maxTurns: 20` |
 | researcher | Read, Grep, Glob, Bash (allowlist), WebSearch, WebFetch | Write, Edit, NotebookEdit, Skill, Agent | — | [`hooks/readonly-bash-guard.mjs`](hooks/readonly-bash-guard.mjs) on Bash / Read / Grep |
 | test-writer | Read, Edit, Write, Bash, Grep, Glob, Skill | Agent, WebSearch, WebFetch, NotebookEdit | react-testing-library, frontend-architecture, react-best-practices, next-best-practices, onion-architecture, engineering-insights | [`hooks/test-writer-guard.mjs`](hooks/test-writer-guard.mjs) on Bash / Edit / Write / MultiEdit; `maxTurns: 60` |
 | architecture-reviewer | Read, Grep, Glob, Bash (allowlist) | Write, Edit, NotebookEdit, Skill, Agent, WebSearch, WebFetch | onion-architecture, fastify-best-practices, drizzle-orm-patterns, frontend-architecture, next-best-practices | [`hooks/readonly-bash-guard.mjs`](hooks/readonly-bash-guard.mjs) on Bash / Read / Grep; `maxTurns: 40` |
@@ -103,6 +105,10 @@ flowchart LR
   planner --> plan[".claude/work/&lt;slug&gt;/plan.md"]
   plan --> approve{"User approves"}
   approve --> implementer
+  approve -- "slices" --> impls["implementer ×N<br/>Verify: scoped"]
+  impls --> ic[integration-checker]
+  ic -- "failures by slice" --> impls
+  ic -- "pass" --> tw
   implementer --> tw[test-writer]
   tw -. "source bugs" .-> implementer
   tw --> ar[architecture-reviewer]
@@ -117,6 +123,13 @@ flowchart LR
   sr --> pr["gh pr create"]
 ```
 
+Parallel implementers: when the plan has `## Slices`, the main session starts one implementer per
+slice with `Slice: <name>` and `Verify: scoped`. They run only eslint + `vitest related` on their own
+files: a package-wide `typecheck` in a shared checkout would see the other slices' half-written
+files, and each agent would spend turns on errors that are not its own. After all slices return,
+`integration-checker` runs the full checks once and sends each failure back (via SendMessage) to
+the implementer that owns the file.
+
 Why this order: tests exist before the reviews, so reviewers see them; the plan is checked on
 reviewed code; docs describe the final code; `self-review` runs last and covers the docs too.
 Red repro tests from test-writer make `self-review` BLOCK on purpose — the bug goes back to the
@@ -129,6 +142,7 @@ implementer.
 | `self-review` skill | pre-PR gate: typecheck / eslint / lint:arch / tests + every file against its routed skills + security | plan conformance | `.claude/self-review/` report |
 | architecture-reviewer | architecture boundaries of the diff, incl. what linters can't see | security, style, plan conformance | nothing |
 | security review | security of the diff (built-in `/security-review`, not a file here) | architecture, plan | nothing |
+| integration-checker | full package checks on the combined diff of parallel slices | code quality, plan, security | nothing |
 | plan-verifier | every plan / spec item, MET / PARTIAL / NOT MET / NOT VERIFIABLE | code quality, best practices | nothing |
 
 Defined in root [`AGENTS.md`](../../AGENTS.md) → "Read when…". Git, commits and the PR stay with

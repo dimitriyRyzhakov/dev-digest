@@ -105,7 +105,12 @@ Status: NEEDS_ANSWERS
 5. **Order steps** inside-out for backend (contracts → schema/migration → repository → service →
    routes → tests) and data-first for frontend (contract copy → hook + keys → components →
    page → i18n → tests). Each step touches one package and is independently verifiable.
-6. **Tests** follow TESTING.md: one happy path + the edge that matters; hermetic unit via
+6. **Slices for parallel implementers.** If steps can run at the same time, group them into
+   slices whose file sets do not overlap (a shared file → same slice; a step that needs another
+   slice's result → `Depends on` and a later wave). Give each slice's `Verify` only the scoped
+   checks (eslint + `vitest related` on its own files); the package-wide checks go to
+   `## Integration check`. One slice (or none) → write `—`, steps keep their full `Verify`.
+7. **Tests** follow TESTING.md: one happy path + the edge that matters; hermetic unit via
    `adapters/mocks.ts`; one `*.it.test.ts` per data-backed workflow; RTL with mocked fetch;
    e2e flow only for a main journey on seeded data.
 
@@ -137,6 +142,14 @@ Slug: <kebab-slug> · Packages: <server, client, …> · Spec: <path or —> · 
 - Done when: <observable acceptance>
 - Tests: <add/extend file — unit | .it.test | RTL | e2e flow>
 - Verify: `<exact commands, cwd included>`
+
+## Slices
+- A: S1, S2 — files: <paths> · wave 1
+- B: S3 — files: <paths> · wave 1
+- (disjoint files; parallel implementers run with `Verify: scoped`) | —
+
+## Integration check
+- <package-wide commands for integration-checker after all slices, cwd included> | —
 
 ## Test plan
 - <suite → what is covered; Docker needed? e2e needed?>
