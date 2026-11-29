@@ -23,29 +23,36 @@ import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "@/lib/github-urls";
 import { s } from "./styles";
 
+export interface FindingSource {
+  repoFullName?: string | null;
+  headSha?: string | null;
+}
+
 export function FindingCard({
   f,
   focused,
   defaultExpanded,
   onAction,
   pending,
-  repoFullName,
-  headSha,
+  source,
+  inline = false,
 }: {
   f: FindingRecord;
   focused?: boolean;
   defaultExpanded?: boolean;
+  /** Rendered under its own diff line: drop the file:line meta row (one-line header). */
+  inline?: boolean;
   onAction?: (action: FindingActionKind, reply?: string) => void;
   pending?: boolean;
-  repoFullName?: string | null;
-  headSha?: string | null;
+  /** Where the finding's file lives on GitHub; both parts set → file:line links there. */
+  source?: FindingSource;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
-    repoFullName && headSha
-      ? githubBlobUrl(repoFullName, headSha, f.file, f.start_line, f.end_line)
+    source?.repoFullName && source.headSha
+      ? githubBlobUrl(source.repoFullName, source.headSha, f.file, f.start_line, f.end_line)
       : undefined;
   const accepted = !!f.accepted_at;
   const dismissed = !!f.dismissed_at;
@@ -64,12 +71,14 @@ export function FindingCard({
             {accepted && <span style={s.acceptedTag}>{t("finding.accepted")}</span>}
             {dismissed && <span style={s.dismissedTag}>{t("finding.dismissed")}</span>}
           </div>
-          <div style={s.metaRow}>
-            <MonoLink href={fileHref}>
-              {f.file}:{lineLabel(f)}
-            </MonoLink>
-            <ConfidenceNum value={f.confidence} />
-          </div>
+          {!inline && (
+            <div style={s.metaRow}>
+              <MonoLink href={fileHref}>
+                {f.file}:{lineLabel(f)}
+              </MonoLink>
+              <ConfidenceNum value={f.confidence} />
+            </div>
+          )}
         </div>
         <Icon.ChevronDown size={16} style={s.chevron(expanded)} />
       </div>
