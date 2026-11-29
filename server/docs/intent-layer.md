@@ -9,12 +9,12 @@ Code lives in `src/modules/intent/`:
 | File | Role |
 |---|---|
 | [domain.ts](../src/modules/intent/domain.ts) | Pure rules: ref and link parsing, classifier schema and messages, grounding, confidence, risk areas |
-| [service.ts](../src/modules/intent/service.ts) | `IntentService.resolveForReview` (review pre-step) and `IntentService.get` (route) |
+| [service.ts](../src/modules/intent/service.ts) | `IntentService.resolveForReview` (review pre-step), `IntentService.get` and `IntentService.recalculate` (routes) |
 | [ports.ts](../src/modules/intent/ports.ts) | Store, log and dependency ports of the service |
 | [repository.ts](../src/modules/intent/repository.ts) | Drizzle access to `pr_intent` (single owner of the table) |
-| [routes.ts](../src/modules/intent/routes.ts) | `GET /pulls/:id/intent` |
+| [routes.ts](../src/modules/intent/routes.ts) | `GET /pulls/:id/intent`, `POST /pulls/:id/intent/recalculate` |
 
-The container builds the service in [container.ts](../src/platform/container.ts#intentService) with an explicit deps object (store, GitHub, `git.showFile`, `readContainedFile`, model resolver, LLM, timeout). The reviews module reaches it only through the `PrIntentResolver` port in [reviews/ports.ts](../src/modules/reviews/ports.ts).
+The container builds the service in [container.ts](../src/platform/container.ts#intentService) with an explicit deps object (store, GitHub, `git.showFile`, `readContainedFile`, model resolver, LLM, timeout, `loadDiff`). The reviews module reaches it only through the `PrIntentResolver` port in [reviews/ports.ts](../src/modules/reviews/ports.ts).
 
 ## Data sources
 
@@ -183,4 +183,6 @@ All lines are prefixed `Intent` and appear in every run's Live Log and in the pe
 
 ## Storage and API
 
-The `pr_intent` columns are defined in [reviews.ts](../src/db/schema/reviews.ts#prIntent) and added by migration [0017_groovy_ego.sql](../src/db/migrations/0017_groovy_ego.sql). `GET /pulls/:id/intent` returns `{ intent: PrIntentRecord | null }`: `null` until a review has run, 404 when the PR is outside the workspace. There is no recompute route.
+The `pr_intent` columns are defined in [reviews.ts](../src/db/schema/reviews.ts#prIntent) and added by migration [0017_groovy_ego.sql](../src/db/migrations/0017_groovy_ego.sql). `GET /pulls/:id/intent` returns `{ intent: PrIntentRecord | null }`: `null` until a review has run, 404 when the PR is outside the workspace.
+
+`POST /pulls/:id/intent/recalculate` re-derives the intent on demand, without a review run (the IntentCard's Recalculate button). `IntentService.recalculate` re-reads the PR title and body from GitHub and writes them to `pull_requests` (on any GitHub failure it uses the stored text and returns `pr_refreshed: false`), loads the diff through the `loadDiff` port (git `base...head`, else stored `pr_files`), then runs the same `resolveForReview` pipeline: unchanged inputs hit the input-hash cache (`cached: true`, no model call). The record is replaced only on success: a classifier timeout returns AppError `intent_timeout` (504) and any other classifier error `external_service_error` (502), and the previous intent stays. The route is limited to 5 calls per minute. Its log lines go to the request logger, not to a run's Live Log.

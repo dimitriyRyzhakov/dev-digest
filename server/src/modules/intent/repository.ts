@@ -11,7 +11,7 @@ import {
 } from '@devdigest/shared';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { IntentPullRef, IntentStore, NewPrIntent } from './ports.js';
+import type { IntentPullContext, IntentPullRef, IntentStore, NewPrIntent } from './ports.js';
 
 type PrIntentRow = typeof t.prIntent.$inferSelect;
 
@@ -64,6 +64,46 @@ export class IntentRepository implements IntentStore {
       .from(t.pullRequests)
       .where(and(eq(t.pullRequests.workspaceId, workspaceId), eq(t.pullRequests.id, prId)));
     return row;
+  }
+
+  async getPullContext(workspaceId: string, prId: string): Promise<IntentPullContext | undefined> {
+    const [row] = await this.db
+      .select({
+        id: t.pullRequests.id,
+        number: t.pullRequests.number,
+        title: t.pullRequests.title,
+        body: t.pullRequests.body,
+        branch: t.pullRequests.branch,
+        headSha: t.pullRequests.headSha,
+        base: t.pullRequests.base,
+        owner: t.repos.owner,
+        name: t.repos.name,
+        fullName: t.repos.fullName,
+        clonePath: t.repos.clonePath,
+      })
+      .from(t.pullRequests)
+      .innerJoin(t.repos, eq(t.repos.id, t.pullRequests.repoId))
+      .where(and(eq(t.pullRequests.workspaceId, workspaceId), eq(t.pullRequests.id, prId)));
+    if (!row) return undefined;
+    return {
+      pull: {
+        id: row.id,
+        number: row.number,
+        title: row.title,
+        body: row.body,
+        branch: row.branch,
+        headSha: row.headSha,
+      },
+      repo: { owner: row.owner, name: row.name, fullName: row.fullName, clonePath: row.clonePath },
+      base: row.base,
+    };
+  }
+
+  async updatePullText(prId: string, text: { title: string; body: string | null }): Promise<void> {
+    await this.db
+      .update(t.pullRequests)
+      .set({ title: text.title, body: text.body })
+      .where(eq(t.pullRequests.id, prId));
   }
 
   async getCommits(prId: string): Promise<string[]> {

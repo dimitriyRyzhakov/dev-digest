@@ -9,7 +9,14 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { agentKeys, useUpdateAgent } from "./agents";
 import { coreKeys, usePrIdByNumber } from "./core";
-import { reviewKeys, usePrIntent, usePrRunsRefresh, usePrSmartDiff, useRefreshOnRunsSettled } from "./reviews";
+import {
+  reviewKeys,
+  usePrIntent,
+  usePrRunsRefresh,
+  usePrSmartDiff,
+  useRecalculateIntent,
+  useRefreshOnRunsSettled,
+} from "./reviews";
 import { repoIntelKeys } from "./repo-intel";
 import { traceKeys } from "./trace";
 import { skillKeys, useSetAgentSkills } from "./skills";
@@ -133,6 +140,25 @@ describe("usePrIntent", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({ intent: null });
     expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/intent$/);
+  });
+});
+
+describe("useRecalculateIntent", () => {
+  it("POSTs /pulls/:id/intent/recalculate, writes the intent cache and invalidates intent + PR detail", async () => {
+    const intent = { pr_id: "pr1", intent: "New intent" };
+    const fetchSpy = mockFetchJson({ intent, cached: false, pr_refreshed: true });
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useRecalculateIntent("pr1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/pulls\/pr1\/intent\/recalculate$/);
+    expect((init as RequestInit).method).toBe("POST");
+    expect(qc.getQueryData(reviewKeys.intent("pr1"))).toEqual({ intent });
+    expect(spy).toHaveBeenCalledWith({ queryKey: reviewKeys.intent("pr1") });
+    expect(spy).toHaveBeenCalledWith({ queryKey: coreKeys.pull("pr1") });
   });
 });
 

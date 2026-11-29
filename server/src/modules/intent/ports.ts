@@ -6,6 +6,7 @@ import type {
   Provider,
   RepoRef,
   RunEventKind,
+  UnifiedDiff,
 } from '@devdigest/shared';
 
 /**
@@ -30,12 +31,23 @@ export interface IntentRepoRef {
   clonePath: string | null;
 }
 
+/** A PR with its repo and diff range — what an on-demand recalculation needs. */
+export interface IntentPullContext {
+  pull: IntentPullRef;
+  repo: IntentRepoRef;
+  base: string;
+}
+
 /** A record to persist (the store stamps `updated_at`). */
 export type NewPrIntent = Omit<PrIntentRecord, 'updated_at'>;
 
 export interface IntentStore {
   /** The PR when it belongs to the workspace. */
   getPull(workspaceId: string, prId: string): Promise<IntentPullRef | undefined>;
+  /** The PR + its repo when it belongs to the workspace (recalculate). */
+  getPullContext(workspaceId: string, prId: string): Promise<IntentPullContext | undefined>;
+  /** Store the PR title/body re-read from GitHub. */
+  updatePullText(prId: string, text: { title: string; body: string | null }): Promise<void>;
   /** Commit messages of the PR, newest first. */
   getCommits(prId: string): Promise<string[]>;
   get(prId: string): Promise<PrIntentRecord | undefined>;
@@ -62,6 +74,8 @@ export interface IntentDeps {
   /** The workspace's `review_intent` feature model, else the registry default. */
   resolveModel: (workspaceId: string) => Promise<FeatureModelChoice>;
   llm: (provider: Provider) => Promise<LLMProvider>;
+  /** The PR diff (git `base...head`, else rebuilt from stored pr_files). */
+  loadDiff: (input: { prId: string; repo: RepoRef; base: string; headSha: string }) => Promise<UnifiedDiff>;
   /** Classifier call timeout. */
   timeoutMs: number;
 }

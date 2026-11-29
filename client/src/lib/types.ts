@@ -38,6 +38,7 @@ export type { PrBrief, SmartDiff, SmartDiffRole } from "@devdigest/shared";
 export type {
   PrIntentRecord,
   PrIntentResponse,
+  PrIntentRecalculateResponse,
   IntentCategory,
   IntentConfidenceLevel,
   IntentRiskArea,

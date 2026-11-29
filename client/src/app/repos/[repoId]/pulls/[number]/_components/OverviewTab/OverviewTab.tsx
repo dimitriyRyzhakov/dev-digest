@@ -14,11 +14,12 @@ interface OverviewTabProps {
 
 export function OverviewTab({ prId, prBody }: OverviewTabProps) {
   const t = useTranslations("prReview.detail");
-  // M3 — intent derived by the review pre-step; hidden until the first load settles.
-  const { data: intentData, isSuccess } = usePrIntent(prId);
+  // M3 — intent derived by the review pre-step (or Recalculate); hidden until the first load settles.
+  // On a load error the card still renders (empty state) so Recalculate stays reachable.
+  const { data: intentData, isSuccess, isError } = usePrIntent(prId);
   return (
     <>
-      {isSuccess && <IntentCard intent={intentData?.intent ?? null} />}
+      {(isSuccess || isError) && prId && <IntentCard prId={prId} intent={intentData?.intent ?? null} />}
       {prBody && (
         <section>
           <SectionLabel icon="MessageSquare">{t("overviewDescription")}</SectionLabel>

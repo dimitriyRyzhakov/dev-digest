@@ -1,18 +1,41 @@
 import { describe, it, expect } from 'vitest';
-import type { GitHubClient, IssueMeta, PrIntentRecord, RunEventKind } from '@devdigest/shared';
+import type {
+  GitHubClient,
+  IssueMeta,
+  PrIntentRecord,
+  RunEventKind,
+  StructuredRequest,
+  StructuredResult,
+} from '@devdigest/shared';
 import { MockGitClient, MockGitHubClient, MockLLMProvider } from '../src/adapters/mocks.js';
 import { IntentService } from '../src/modules/intent/service.js';
-import type { IntentLog, IntentPullRef, IntentStore, NewPrIntent } from '../src/modules/intent/ports.js';
+import type { IntentLog, IntentPullRef, IntentRepoRef, IntentStore, NewPrIntent } from '../src/modules/intent/ports.js';
+
+const REPO: IntentRepoRef = {
+  owner: 'acme',
+  name: 'payments-api',
+  fullName: 'acme/payments-api',
+  clonePath: '/clones/acme/payments-api',
+};
 
 /** In-memory IntentStore (no Postgres): the service is tested through its ports. */
 class MemoryStore implements IntentStore {
   rows = new Map<string, PrIntentRecord>();
+  textUpdates: { prId: string; title: string; body: string | null }[] = [];
   constructor(
-    private pull: IntentPullRef,
+    public pull: IntentPullRef,
     private commits: string[] = ['Add limiter\n\nlong body', 'Wire config'],
+    private repo: IntentRepoRef = REPO,
   ) {}
   async getPull(_ws: string, prId: string) {
     return prId === this.pull.id ? this.pull : undefined;
+  }
+  async getPullContext(_ws: string, prId: string) {
+    return prId === this.pull.id ? { pull: this.pull, repo: this.repo, base: 'main' } : undefined;
+  }
+  async updatePullText(prId: string, text: { title: string; body: string | null }) {
+    this.textUpdates.push({ prId, ...text });
+    this.pull = { ...this.pull, ...text };
   }
   async getCommits() {
     return this.commits;
@@ -87,6 +110,8 @@ function setup(opts: {
   structured?: unknown;
   filesAtSha?: Record<string, string>;
   readFile?: (root: string, rel: string) => Promise<string | null>;
+  llm?: MockLLMProvider;
+  timeoutMs?: number;
 }) {
   const pull: IntentPullRef = {
     id: 'pr-1',
@@ -97,9 +122,11 @@ function setup(opts: {
     headSha: 'a1b2c3d4e5',
   };
   const store = new MemoryStore(pull);
-  const llm = new MockLLMProvider('openai', {
-    structuredBySchema: { PrIntentClassification: opts.structured ?? classification },
-  });
+  const llm =
+    opts.llm ??
+    new MockLLMProvider('openai', {
+      structuredBySchema: { PrIntentClassification: opts.structured ?? classification },
+    });
   const git = new MockGitClient({ filesAtSha: opts.filesAtSha ?? { 'specs/M3-x.md': '# M3\nIn scope: public API.' } });
   const readCalls: string[] = [];
   const service = new IntentService({
@@ -112,9 +139,10 @@ function setup(opts: {
     },
     resolveModel: async () => ({ provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' }),
     llm: async () => llm,
-    timeoutMs: 1000,
+    timeoutMs: opts.timeoutMs ?? 1000,
+    loadDiff: () => git.diff(),
   });
-  const repo = { owner: 'acme', name: 'payments-api', fullName: 'acme/payments-api', clonePath: '/clones/acme/payments-api' };
+  const repo = REPO;
   return { service, store, llm, git, readCalls, pull, repo };
 }
 
@@ -402,5 +430,95 @@ describe('IntentService — acceptance (automated manual checks)', () => {
     expect(text).not.toContain(BODY_SECRET);
     expect(text).not.toContain('abusive clients');
     expect(text).not.toContain('Token bucket per API key');
+  });
+});
+
+/** Hangs forever on the intent classifier call. */
+class HangingIntentLlm extends MockLLMProvider {
+  override async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
+    this.calls.push({ method: 'completeStructured', req });
+    return new Promise<StructuredResult<T>>(() => undefined);
+  }
+}
+
+describe('IntentService.recalculate', () => {
+  const edited = (body: string, title = 'Add rate limiting v2') =>
+    async () => new MockGitHubClient({ detail: { title, body } });
+
+  it('refreshes title/body from GitHub, re-classifies from the new text and persists it', async () => {
+    const newBody = 'Rewritten: throttle only the admin API, see #471. '.repeat(4);
+    const { service, store, llm } = setup({ body: 'old description', github: edited(newBody) });
+    const log = new MemoryLog();
+
+    const res = await service.recalculate('w', 'pr-1', log);
+
+    expect(res.pr_refreshed).toBe(true);
+    expect(res.cached).toBe(false);
+    expect(store.textUpdates).toEqual([{ prId: 'pr-1', title: 'Add rate limiting v2', body: newBody }]);
+    expect(res.intent).toMatchObject({ pr_id: 'pr-1', category: 'feat', intent: classification.summary });
+    expect(res.intent).not.toHaveProperty('cached');
+    expect(store.rows.get('pr-1')).toMatchObject({ pr_id: 'pr-1' });
+    // The classifier saw the NEW title and description, not the stored ones.
+    const req = llm.calls.find((c) => c.method === 'completeStructured')!.req as { messages: { content: string }[] };
+    const text = req.messages.map((m) => m.content).join('\n');
+    expect(text).toContain('Add rate limiting v2');
+    expect(text).toContain('Rewritten: throttle only the admin API');
+    expect(text).not.toContain('old description');
+    expect(log.text()).toContain('Intent: PR title/description refreshed from GitHub');
+  });
+
+  it('unchanged PR text → cached, no second model call', async () => {
+    const { service, llm } = setup({ github: edited(longBody, 'Add rate limiting') });
+    await service.recalculate('w', 'pr-1', new MemoryLog());
+    const second = await service.recalculate('w', 'pr-1', new MemoryLog());
+    expect(second.cached).toBe(true);
+    expect(llm.calls.filter((c) => c.method === 'completeStructured')).toHaveLength(1);
+  });
+
+  it('GitHub unavailable → uses the stored text, pr_refreshed=false', async () => {
+    const { service, store } = setup({
+      github: async () => {
+        throw new Error('GITHUB_TOKEN not configured');
+      },
+    });
+    const log = new MemoryLog();
+    const res = await service.recalculate('w', 'pr-1', log);
+    expect(res.pr_refreshed).toBe(false);
+    expect(store.textUpdates).toEqual([]);
+    expect(res.intent.category).toBe('feat');
+    expect(log.text()).toContain('PR not refreshed from GitHub (GITHUB_TOKEN not configured)');
+  });
+
+  it('classifier timeout → AppError intent_timeout (504), the previous intent is kept', async () => {
+    const { service, store } = setup({ github: edited('new body'), llm: new HangingIntentLlm('openai'), timeoutMs: 20 });
+    const prev = await setup({}).service.resolveForReview({
+      workspaceId: 'w',
+      pull: store.pull,
+      repo: REPO,
+      diff: await diffPromise,
+      log: new MemoryLog(),
+    });
+    const { cached: _cached, ...prevRecord } = prev;
+    store.rows.set('pr-1', prevRecord);
+
+    await expect(service.recalculate('w', 'pr-1', new MemoryLog())).rejects.toMatchObject({
+      code: 'intent_timeout',
+      statusCode: 504,
+    });
+    expect(store.rows.get('pr-1')).toEqual(prevRecord);
+  });
+
+  it('invalid classifier output → ExternalServiceError (502), nothing stored', async () => {
+    const { service, store } = setup({ github: edited('new body'), structured: { not: 'valid' } });
+    await expect(service.recalculate('w', 'pr-1', new MemoryLog())).rejects.toMatchObject({
+      code: 'external_service_error',
+      statusCode: 502,
+    });
+    expect(store.rows.size).toBe(0);
+  });
+
+  it('unknown PR / other workspace → NotFoundError', async () => {
+    const { service } = setup({});
+    await expect(service.recalculate('w', 'nope', new MemoryLog())).rejects.toMatchObject({ statusCode: 404 });
   });
 });

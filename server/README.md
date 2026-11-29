@@ -154,7 +154,8 @@ fails the review.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/pulls/:id/intent` | `{ intent: PrIntentRecord \| null }`; `null` until a review ran; 404 outside the workspace |
+| GET | `/pulls/:id/intent` | `{ intent: PrIntentRecord \| null }`; `null` until a review ran (or a recalculate); 404 outside the workspace |
+| POST | `/pulls/:id/intent/recalculate` | `{ intent, cached, pr_refreshed }`; re-reads PR title/body from GitHub, re-runs the classifier, no review run; 5/min; 504 `intent_timeout` / 502 on classifier failure (old intent kept); 404 outside the workspace |
 
 Details (sources, call sequence, confidence rule, caching, trust model, Live Log lines):
 [docs/intent-layer.md](docs/intent-layer.md). Spec: [specs/M3-intent-layer.md](specs/M3-intent-layer.md).

@@ -91,9 +91,21 @@ export const PrIntentRecord = Intent.extend({
 });
 export type PrIntentRecord = z.infer<typeof PrIntentRecord>;
 
-/** Response of `GET /pulls/:id/intent`; null until a review run derived one. */
+/** Response of `GET /pulls/:id/intent`; null until a review run (or a recalculate) derived one. */
 export const PrIntentResponse = z.object({ intent: PrIntentRecord.nullable() });
 export type PrIntentResponse = z.infer<typeof PrIntentResponse>;
+
+/**
+ * Response of `POST /pulls/:id/intent/recalculate`. `cached` = the inputs were
+ * unchanged, so no model call was made; `pr_refreshed` = the PR title/body were
+ * re-read from GitHub first (false → the stored text was used).
+ */
+export const PrIntentRecalculateResponse = z.object({
+  intent: PrIntentRecord,
+  cached: z.boolean(),
+  pr_refreshed: z.boolean(),
+});
+export type PrIntentRecalculateResponse = z.infer<typeof PrIntentRecalculateResponse>;
 
 /** Smart-diff response for a PR (the SmartDiff). */
 export const SmartDiffResponse = SmartDiff;

@@ -4,14 +4,16 @@ import type {
   IntentSource,
   IntentTraceSnapshot,
   IntentUnresolvedRef,
+  PrIntentRecalculateResponse,
   PrIntentRecord,
   PrIntentResponse,
   UnifiedDiff,
 } from '@devdigest/shared';
-import { NotFoundError } from '../../platform/errors.js';
+import { AppError, ExternalServiceError, NotFoundError } from '../../platform/errors.js';
 import {
   INTENT_LIMITS,
   INTENT_PROMPT_VERSION,
+  IntentTimeoutError,
   PrIntentClassification,
   addedFileFromDiff,
   buildIntentMessages,
@@ -86,6 +88,66 @@ export class IntentService {
     const pull = await this.deps.store.getPull(workspaceId, prId);
     if (!pull) throw new NotFoundError('Pull request not found');
     return { intent: (await this.deps.store.get(prId)) ?? null };
+  }
+
+  /**
+   * `POST /pulls/:id/intent/recalculate` — re-derive the intent on demand,
+   * without a review run. Re-reads the PR title/body from GitHub first (an
+   * edited description is picked up; on any GitHub failure the stored text is
+   * used and `pr_refreshed` is false), then runs the same pipeline as the
+   * review pre-step (`resolveForReview`: cache by input hash, one classifier
+   * call, grounding, calibration, upsert). The stored intent is replaced only
+   * on success — a timeout or a classifier error leaves the old one in place.
+   */
+  async recalculate(workspaceId: string, prId: string, log: IntentLog): Promise<PrIntentRecalculateResponse> {
+    const ctx = await this.deps.store.getPullContext(workspaceId, prId);
+    if (!ctx) throw new NotFoundError('Pull request not found');
+    const { repo, base } = ctx;
+    let pull = ctx.pull;
+
+    let refreshed = false;
+    try {
+      const gh = await this.deps.github();
+      const detail = await gh.getPullRequest({ owner: repo.owner, name: repo.name }, pull.number);
+      const text = { title: detail.title, body: detail.body ?? null };
+      await this.deps.store.updatePullText(pull.id, text);
+      pull = { ...pull, ...text };
+      refreshed = true;
+      log.info('Intent: PR title/description refreshed from GitHub');
+    } catch (err) {
+      log.info(`Intent: PR not refreshed from GitHub (${(err as Error).message}) — using the stored title/description`);
+    }
+
+    const diff = await this.deps.loadDiff({
+      prId: pull.id,
+      repo: { owner: repo.owner, name: repo.name },
+      base,
+      headSha: pull.headSha,
+    });
+
+    let resolved: ResolvedIntent;
+    try {
+      resolved = await this.resolveForReview({ workspaceId, pull, repo, diff, log });
+    } catch (err) {
+      log.error(`Intent recalculation failed: ${(err as Error).message}`);
+      if (err instanceof AppError) throw err;
+      // Our race (IntentTimeoutError) or the SDK's own request timeout
+      // (openai's APIConnectionTimeoutError: "Request timed out.").
+      if (err instanceof IntentTimeoutError || /timed out/i.test((err as Error).message)) {
+        throw new AppError(
+          'intent_timeout',
+          `Intent classification timed out after ${Math.round(this.deps.timeoutMs / 1000)}s; the previous intent is kept. Try again.`,
+          504,
+        );
+      }
+      // The raw provider message stays in the server log (above); the client
+      // gets a stable reason only — SDK errors can carry request ids / key hints.
+      throw new ExternalServiceError('Intent classification failed; the previous intent is kept.', {
+        reason: 'llm_error',
+      });
+    }
+    const { cached, ...intent } = resolved;
+    return { intent, cached, pr_refreshed: refreshed };
   }
 
   async resolveForReview(input: ResolveForReviewInput): Promise<ResolvedIntent> {

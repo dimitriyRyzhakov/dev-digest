@@ -51,7 +51,10 @@ prompt. The run trace's Prompt assembly lists each skill sent with its version a
   description. The card shows the quoted summary, in-scope and out-of-scope lists, risk-area chips
   and a footer (confidence badge with value, breaking badge, source chips, unresolved refs, model
   and cost). Low confidence adds a hint banner above the summary; with no intent it shows "Intent
-  is derived when a review runs". All text is rendered as plain text and unresolved refs are never
+  is derived when a review runs". A "Recalculate" button at the bottom (also in the empty state)
+  calls `useRecalculateIntent` (`POST /pulls/:id/intent/recalculate`), which writes the new intent
+  into `reviewKeys.intent` and refetches the PR detail; it is disabled while pending, and errors
+  toast through the global mutation handler. All text is rendered as plain text and unresolved refs are never
   links. `FindingsTab` calls `usePrRunsRefresh().intent()` when runs settle, so the card updates
   after a review. Code: `src/app/repos/[repoId]/pulls/[number]/_components/IntentCard/`.
 - **Trace drawer.** `RunTraceDrawer` shows an "Intent" configuration row (`category · level ·

@@ -6,8 +6,10 @@ import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, API_BASE } from "@/lib/api";
 import { notify } from "@/lib/toast";
+import { coreKeys } from "./core";
 import type {
   FindingActionKind,
+  PrIntentRecalculateResponse,
   PrIntentResponse,
   PrReviewComment,
   ReviewRecord,
@@ -37,13 +39,31 @@ export function usePrSmartDiff(prId: string | null | undefined) {
   });
 }
 
-// ---- PR intent (M3) — derived by the review pre-step ----
+// ---- PR intent (M3) — derived by the review pre-step or on demand ----
 /** The PR's cached intent; `{ intent: null }` until a review run derived one. */
 export function usePrIntent(prId: string | null | undefined) {
   return useQuery({
     queryKey: reviewKeys.intent(prId),
     queryFn: () => api.get<PrIntentResponse>(`/pulls/${prId}/intent`),
     enabled: !!prId,
+  });
+}
+
+/**
+ * Re-derive the PR intent on demand (no review run): the server re-reads the
+ * PR title/body from GitHub and re-runs the classifier. On success the intent
+ * cache is replaced with the response and the PR detail (title/description)
+ * is refetched. Errors surface through the global mutation toast.
+ */
+export function useRecalculateIntent(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<PrIntentRecalculateResponse>(`/pulls/${prId}/intent/recalculate`),
+    onSuccess: (data) => {
+      qc.setQueryData<PrIntentResponse>(reviewKeys.intent(prId), { intent: data.intent });
+      qc.invalidateQueries({ queryKey: reviewKeys.intent(prId) });
+      if (data.pr_refreshed) qc.invalidateQueries({ queryKey: coreKeys.pull(prId) });
+    },
   });
 }
 

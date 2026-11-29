@@ -1,12 +1,15 @@
 /* IntentCard — the PR's derived intent (M3) at the top of Overview:
-   quoted summary, in/out of scope, risk areas, and a footer with confidence,
-   sources, unresolved refs and model · cost. Text is model output from
+   quoted summary, in/out of scope, risk areas, a footer with confidence,
+   sources, unresolved refs and model · cost, and a Recalculate action that
+   re-derives the intent from the PR's current GitHub title/description. Text is model output from
    author-controlled input: rendered as plain text only, refs never linked. */
 "use client";
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Icon } from "@devdigest/ui";
+import { Badge, Button, Icon } from "@devdigest/ui";
+import { useRecalculateIntent } from "@/lib/hooks/reviews";
+import { notify } from "@/lib/toast";
 import type { PrIntentRecord } from "@/lib/types";
 import { CONFIDENCE_TONE, RISK_ICON } from "./constants";
 import {
@@ -19,7 +22,7 @@ import {
 } from "./helpers";
 import { s } from "./styles";
 
-export function IntentCard({ intent }: { intent: PrIntentRecord | null }) {
+export function IntentCard({ prId, intent }: { prId: string; intent: PrIntentRecord | null }) {
   const t = useTranslations("prReview.detail.intent");
   return (
     <section style={s.card} data-testid="intent-card" aria-label={t("title")}>
@@ -28,7 +31,36 @@ export function IntentCard({ intent }: { intent: PrIntentRecord | null }) {
         {t("title")}
       </div>
       {intent ? <IntentBody intent={intent} /> : <span style={s.empty}>{t("empty")}</span>}
+      <RecalculateIntent prId={prId} />
     </section>
+  );
+}
+
+/** Re-derive the intent now (no review run). Errors toast via the global mutation handler. */
+function RecalculateIntent({ prId }: { prId: string }) {
+  const t = useTranslations("prReview.detail.intent");
+  const { mutate, isPending } = useRecalculateIntent(prId);
+  const onClick = () =>
+    mutate(undefined, {
+      onSuccess: (res) => {
+        if (!res.pr_refreshed) notify.info(t("recalculateNotRefreshed"));
+        else notify.success(res.cached ? t("recalculateUnchanged") : t("recalculateDone"));
+      },
+    });
+  return (
+    <div style={s.actions}>
+      <Button
+        kind="tertiary"
+        size="sm"
+        icon="RefreshCw"
+        loading={isPending}
+        disabled={isPending}
+        onClick={onClick}
+        title={t("recalculateTitle")}
+      >
+        {isPending ? t("recalculating") : t("recalculate")}
+      </Button>
+    </div>
   );
 }
 

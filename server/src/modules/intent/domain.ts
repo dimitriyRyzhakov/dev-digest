@@ -663,10 +663,21 @@ export function calibrateIntentConfidence(input: CalibrationInput): Calibration 
 // ============================================================ timeouts
 
 /** Reject with `<label> timed out after Nms` unless `p` settles first. */
+/** Thrown by `raceTimeout` when the wrapped call did not settle in time. */
+export class IntentTimeoutError extends Error {
+  constructor(
+    label: string,
+    public readonly timeoutMs: number,
+  ) {
+    super(`${label} timed out after ${timeoutMs}ms`);
+    this.name = 'IntentTimeoutError';
+  }
+}
+
 export function raceTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    timer = setTimeout(() => reject(new IntentTimeoutError(label, ms)), ms);
   });
   return Promise.race([p, timeout]).finally(() => {
     if (timer) clearTimeout(timer);

@@ -342,6 +342,7 @@ d('M3 intent layer (Testcontainers pg)', () => {
       resolveModel: async () => ({ provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' }),
       llm: async () => hanging,
       timeoutMs: 50,
+      loadDiff: () => git.diff(),
     });
     const repo = new ReviewRepository(pg.handle.db);
     const executor = new ReviewRunExecutor(container, repo, container.agentsRepo, intentService);
@@ -373,5 +374,85 @@ d('M3 intent layer (Testcontainers pg)', () => {
     expect(trace.prompt_assembly.user).not.toContain('pr-intent');
     expect((await app.inject({ method: 'GET', url: `/pulls/${pr.id}/intent` })).json()).toEqual({ intent: null });
     await app.close();
+  });
+
+  describe('POST /pulls/:id/intent/recalculate', () => {
+    function appWithGitHub(github: MockGitHubClient, intent: MockLLMProvider = mockIntentLlm()) {
+      return buildApp({
+        config: config(),
+        db: pg.handle.db,
+        overrides: {
+          embedder: new MockEmbedder(),
+          git: new MockGitClient({ diff: DIFF, filesAtSha: { 'specs/M3-x.md': '# M3\nIn scope: public API only.' } }),
+          github,
+          llm: { openai: new MockLLMProvider('openai', { structured: EMPTY_REVIEW }), openrouter: intent },
+        },
+      });
+    }
+
+    it('derives intent without a review run from the PR text re-read from GitHub, and stores it', async () => {
+      const newBody = 'Edited on GitHub: limit only the admin API. Closes #471. Plan: specs/M3-x.md.';
+      const intent = mockIntentLlm();
+      const app = await appWithGitHub(
+        new MockGitHubClient({ detail: { title: 'Throttle the admin API', body: newBody } }),
+        intent,
+      );
+      const { pr } = await setupPr('stale description');
+
+      const res = await app.inject({ method: 'POST', url: `/pulls/${pr.id}/intent/recalculate` });
+      expect(res.statusCode).toBe(200);
+      const json = res.json();
+      expect(json).toMatchObject({ cached: false, pr_refreshed: true });
+      expect(json.intent).toMatchObject({ pr_id: pr.id, category: 'feat', intent: INTENT_CLASSIFICATION.summary });
+
+      // pull_requests title/body refreshed; the classifier saw the edited text.
+      const [row] = await pg.handle.db.select().from(t.pullRequests).where(eq(t.pullRequests.id, pr.id));
+      expect(row).toMatchObject({ title: 'Throttle the admin API', body: newBody });
+      const req = intentCalls(intent)[0]!.req as { messages: { content: string }[] };
+      const sent = req.messages.map((m) => m.content).join('\n');
+      expect(sent).toContain('Edited on GitHub: limit only the admin API');
+      expect(sent).not.toContain('stale description');
+
+      // No review run was created; GET serves the stored intent.
+      expect(await pg.handle.db.select().from(t.agentRuns).where(eq(t.agentRuns.prId, pr.id))).toHaveLength(0);
+      const after = (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/intent` })).json();
+      expect(after.intent).toMatchObject({ pr_id: pr.id, input_hash: json.intent.input_hash });
+
+      // Same text again → cache hit, no second model call.
+      const again = await app.inject({ method: 'POST', url: `/pulls/${pr.id}/intent/recalculate` });
+      expect(again.json()).toMatchObject({ cached: true, pr_refreshed: true });
+      expect(intentCalls(intent)).toHaveLength(1);
+      await app.close();
+    });
+
+    it('classifier failure → AppError envelope, the previous intent stays', async () => {
+      const okApp = await appWithGitHub(new MockGitHubClient({ detail: { body: BODY } }));
+      const { pr } = await setupPr(BODY);
+      const first = await okApp.inject({ method: 'POST', url: `/pulls/${pr.id}/intent/recalculate` });
+      expect(first.statusCode).toBe(200);
+      await okApp.close();
+
+      const badApp = await appWithGitHub(
+        new MockGitHubClient({ detail: { body: 'a completely different description' } }),
+        mockIntentLlm({ not: 'valid' }),
+      );
+      const res = await badApp.inject({ method: 'POST', url: `/pulls/${pr.id}/intent/recalculate` });
+      expect(res.statusCode).toBe(502);
+      expect(res.json()).toMatchObject({ error: { code: 'external_service_error' } });
+      const kept = (await badApp.inject({ method: 'GET', url: `/pulls/${pr.id}/intent` })).json();
+      expect(kept.intent.input_hash).toBe(first.json().intent.input_hash);
+      await badApp.close();
+    });
+
+    it('unknown PR → 404 envelope', async () => {
+      const app = await appWithGitHub(new MockGitHubClient());
+      const res = await app.inject({
+        method: 'POST',
+        url: '/pulls/00000000-0000-4000-8000-000000000000/intent/recalculate',
+      });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toMatchObject({ error: { code: 'not_found' } });
+      await app.close();
+    });
   });
 });

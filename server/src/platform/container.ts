@@ -26,6 +26,7 @@ import { PriceBook } from './price-book.js';
 import { ConfigError } from './errors.js';
 import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
+import { diffFromPrFiles } from '../modules/reviews/pr-files-diff.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
@@ -178,7 +179,7 @@ export class Container {
     }));
   }
 
-  /** PR intent use cases (M3): the review pre-step + `GET /pulls/:id/intent`. */
+  /** PR intent use cases (M3): the review pre-step, `GET /pulls/:id/intent` and recalculate. */
   get intentService(): IntentService {
     return (this._intentService ??= new IntentService({
       store: new IntentRepository(this.db),
@@ -190,6 +191,15 @@ export class Container {
         defaultFeatureModel('review_intent'),
       llm: (provider) => this.llm(provider),
       timeoutMs: INTENT_TIMEOUT_MS,
+      loadDiff: async ({ prId, repo, base, headSha }) => {
+        try {
+          const diff = await this.git.diff(repo, base, headSha);
+          if (diff.files.length > 0) return diff;
+        } catch {
+          /* fall through to pr_files reconstruction */
+        }
+        return diffFromPrFiles(new ReviewRepository(this.db), prId);
+      },
     }));
   }
 

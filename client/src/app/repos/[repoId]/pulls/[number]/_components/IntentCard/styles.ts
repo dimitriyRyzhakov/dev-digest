@@ -89,5 +89,6 @@ export const s = {
     opacity: 0.75,
     cursor: "default",
   } satisfies CSSProperties,
+  actions: { display: "flex", marginTop: -4 } satisfies CSSProperties,
   modelCost: { marginLeft: "auto", fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
 } as const;
