@@ -33,6 +33,7 @@ injection guard:
 <body>
 ### Skill 2: …
 
+<OUTPUT_LANGUAGE_RULE>  // every agent: summary and finding text in English
 <INJECTION_GUARD>   // appended verbatim to EVERY agent, every run — always last
 ```
 

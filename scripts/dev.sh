@@ -6,6 +6,7 @@
 #   ./scripts/dev.sh --no-seed    # skip the demo seed
 #   ./scripts/dev.sh --no-client  # run only Postgres + API (no Next.js)
 #   ./scripts/dev.sh --db-only    # just Postgres + migrate + seed, then exit
+#   ./scripts/dev.sh --mcp        # also install mcp/ deps (MCP server, .mcp.json)
 #
 # Idempotent: re-running installs only what's missing, migrations and seed
 # both upsert. Ctrl-C stops the dev servers and leaves Postgres running.
@@ -19,12 +20,14 @@ CONTAINER="devdigest-postgres"
 RUN_SEED=1
 RUN_CLIENT=1
 DB_ONLY=0
+WITH_MCP=0
 
 for arg in "$@"; do
   case "$arg" in
     --no-seed)   RUN_SEED=0 ;;
     --no-client) RUN_CLIENT=0 ;;
     --db-only)   DB_ONLY=1 ;;
+    --mcp)       WITH_MCP=1 ;;
     -h|--help)   sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown flag: $arg" >&2; exit 2 ;;
   esac
@@ -36,6 +39,9 @@ warn() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
 # --- prerequisites -----------------------------------------------------------
 command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 command -v pnpm   >/dev/null || { echo "pnpm not found (npm i -g pnpm)"; exit 1; }
+if [ "$WITH_MCP" -eq 1 ]; then
+  command -v npm >/dev/null || { echo "npm not found (needed for mcp/, --mcp)"; exit 1; }
+fi
 
 # --- env files ---------------------------------------------------------------
 for dir in server client; do
@@ -78,6 +84,12 @@ install_if_needed server
 # reviewer-core's RAW source is imported by the API at runtime (tsconfig alias);
 # without its deps the API crashes at boot with ERR_MODULE_NOT_FOUND. It uses npm.
 [ -d reviewer-core/node_modules ] || { log "installing deps in reviewer-core"; (cd reviewer-core && npm ci); }
+# The MCP server (mcp/, npm) is launched by the MCP client from .mcp.json via
+# mcp/node_modules/.bin/tsx, so it only needs its deps installed — never started here.
+if [ "$WITH_MCP" -eq 1 ] && [ ! -d mcp/node_modules ]; then
+  log "installing deps in mcp"
+  (cd mcp && npm ci)
+fi
 
 # --- migrate + seed ----------------------------------------------------------
 log "applying migrations"

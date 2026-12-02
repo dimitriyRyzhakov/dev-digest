@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
-import type { Finding } from '@devdigest/shared';
+import type { Finding, FindingRecord, ReviewRecord } from '@devdigest/shared';
 import type { FindingRow, PullRow } from '../../../db/rows.js';
 
 export type ReviewRow = typeof t.reviews.$inferSelect;
@@ -71,6 +71,70 @@ export async function reviewsForPull(
     review,
     findings: findings.filter((f) => f.reviewId === review.id),
   }));
+}
+
+/**
+ * The review (kind 'review') a run produced, with its findings, as the
+ * `ReviewRecord` contract. Not workspace-scoped — callers check the run first.
+ */
+export async function reviewForRun(db: Db, runId: string): Promise<ReviewRecord | undefined> {
+  const [row] = await db
+    .select({ review: t.reviews, agentName: t.agents.name })
+    .from(t.reviews)
+    .leftJoin(t.agents, eq(t.agents.id, t.reviews.agentId))
+    .where(and(eq(t.reviews.runId, runId), eq(t.reviews.kind, 'review')))
+    .orderBy(desc(t.reviews.createdAt))
+    .limit(1);
+  if (!row) return undefined;
+  const findings = await db
+    .select()
+    .from(t.findings)
+    .where(eq(t.findings.reviewId, row.review.id));
+  return rowToReviewRecord(row.review, findings, row.agentName);
+}
+
+/** Maps a `findings` row to the `FindingRecord` contract. */
+export function rowToFindingRecord(row: FindingRow): FindingRecord {
+  return {
+    id: row.id,
+    severity: row.severity as FindingRecord['severity'],
+    category: row.category as FindingRecord['category'],
+    title: row.title,
+    file: row.file,
+    start_line: row.startLine,
+    end_line: row.endLine,
+    rationale: row.rationale,
+    suggestion: row.suggestion ?? null,
+    confidence: row.confidence,
+    kind: (row.kind as FindingRecord['kind']) ?? 'finding',
+    trifecta_components: (row.trifectaComponents as FindingRecord['trifecta_components']) ?? null,
+    evidence: null,
+    review_id: row.reviewId,
+    accepted_at: row.acceptedAt?.toISOString() ?? null,
+    dismissed_at: row.dismissedAt?.toISOString() ?? null,
+  };
+}
+
+/** Maps a `reviews` row + its findings to the `ReviewRecord` contract. */
+export function rowToReviewRecord(
+  review: ReviewRow,
+  findings: FindingRow[],
+  agentName: string | null,
+): ReviewRecord {
+  return {
+    id: review.id,
+    pr_id: review.prId,
+    agent_id: review.agentId,
+    run_id: review.runId,
+    agent_name: agentName ?? null,
+    kind: review.kind,
+    verdict: (review.verdict as ReviewRecord['verdict']) ?? null,
+    summary: review.summary,
+    score: review.score,
+    model: review.model,
+    created_at: review.createdAt.toISOString(),
+    findings: findings.map(rowToFindingRecord),
+  };
 }
 
 export async function getReview(db: Db, reviewId: string): Promise<ReviewRow | undefined> {

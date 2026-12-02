@@ -41,7 +41,7 @@ module.exports = {
         'Depend on ports from @devdigest/shared and repositories injected by the container.',
       from: {
         path: [
-          '^src/modules/.+/(service|run-executor|[^/]+-loader|ports)\\.ts$',
+          '^src/modules/.+/(service|[^/]+\\.service|run-executor|[^/]+-loader|ports)\\.ts$',
           '^src/modules/[^/]+/pipeline/',
         ],
       },
@@ -86,7 +86,7 @@ module.exports = {
       comment:
         'Infrastructure ring (repositories, src/db/) must not import outer/application code (routes.ts, service.ts).',
       from: { path: ['^src/modules/[^/]+/repository(\\.ts$|/)', '^src/db/'] },
-      to: { path: '^src/modules/.+/(routes|service)\\.ts$' },
+      to: { path: '^src/modules/.+/(routes|service|[^/]+\\.service)\\.ts$' },
     },
     {
       name: 'core-stays-pure',

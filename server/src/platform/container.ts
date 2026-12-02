@@ -45,6 +45,9 @@ import { IntentRepository } from '../modules/intent/repository.js';
 import { IntentService } from '../modules/intent/service.js';
 import { SmartDiffRepository } from '../modules/smart-diff/repository.js';
 import { SmartDiffService } from '../modules/smart-diff/service.js';
+import { PullLookupRepository } from '../modules/pulls/repository.js';
+import { PullLookupService } from '../modules/pulls/service.js';
+import { RunQueryService } from '../modules/reviews/run-query.service.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
@@ -101,6 +104,8 @@ export class Container {
   private _intentService?: IntentService;
   private _smartDiffService?: SmartDiffService;
   private _priceBook?: PriceBook;
+  private _pullLookupService?: PullLookupService;
+  private _runQueryService?: RunQueryService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -206,6 +211,18 @@ export class Container {
   /** Smart Diff (M3): `GET /pulls/:id/smart-diff`, deterministic, no model call. */
   get smartDiffService(): SmartDiffService {
     return (this._smartDiffService ??= new SmartDiffService({ store: new SmartDiffRepository(this.db) }));
+  }
+
+  /** PR lookup (`GET /pulls/resolve`): GitHub owner/name + number → internal ids. */
+  get pullLookupService(): PullLookupService {
+    return (this._pullLookupService ??= new PullLookupService({
+      store: new PullLookupRepository(this.db),
+    }));
+  }
+
+  /** Single-run read (`GET /runs/:id`): run status + its review. */
+  get runQueryService(): RunQueryService {
+    return (this._runQueryService ??= new RunQueryService({ runs: this.reviewRepo }));
   }
 
   /** Token counter (js-tiktoken) for the repo-map budget search. */

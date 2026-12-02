@@ -65,11 +65,11 @@ Each module owns its routes (`modules/<name>/routes.ts`). Grouped by domain:
 flowchart TB
   subgraph Repos_PRs["Repos & PRs"]
     repos["repos<br/>/repos"]
-    pulls["pulls<br/>/pulls/:id · /pulls/:id/comments"]
+    pulls["pulls<br/>/pulls/resolve · /pulls/:id · /pulls/:id/comments"]
     polling["polling<br/>/repos/:id/poll"]
   end
   subgraph Review["Review & runs"]
-    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
+    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
     intent["intent (M3)<br/>/pulls/:id/intent"]
     smartDiff["smart-diff (M3)<br/>/pulls/:id/smart-diff"]
   end
@@ -87,6 +87,13 @@ flowchart TB
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+Endpoints added for the local MCP server ([mcp/README.md](../mcp/README.md)); both are workspace-scoped:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/resolve?repo=owner/name&number=N` | `PrRef` (`repo_id`, `pr_id`, `number`, `title`, `head_sha`, `status`); never syncs from GitHub. 404 `repo_not_found` (`details.repo`) or `pr_not_imported` (`details.repo_id`); 422 on a bad query. Served by `PullLookupService` in `modules/pulls/`. |
+| GET | `/runs/:id` | `RunResult` = `{ run: RunSummary, review: ReviewRecord \| null }`; `review` is null while the run is running or failed. 404 outside the workspace. Served by `RunQueryService` in `modules/reviews/`. |
 
 ## Environment
 
