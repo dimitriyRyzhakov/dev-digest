@@ -36,6 +36,14 @@ export type {
 export type { Review, Finding, Severity, Verdict } from "@devdigest/shared";
 export type { PrBrief, SmartDiff, SmartDiffRole } from "@devdigest/shared";
 export type {
+  BlastRadius,
+  BlastDegradedReason,
+  DownstreamImpact,
+  ChangedSymbol,
+  PrHistory,
+  PrHistoryItem,
+} from "@devdigest/shared";
+export type {
   PrIntentRecord,
   PrIntentResponse,
   PrIntentRecalculateResponse,

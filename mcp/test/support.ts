@@ -1,5 +1,6 @@
 import type {
   Agent,
+  BlastRadius,
   ConventionCandidate,
   ConventionList,
   FindingRecord,
@@ -141,6 +142,30 @@ export function convention(over: Partial<ConventionCandidate> = {}): ConventionC
   };
 }
 
+/** Impact map of PR #12: one symbol with two callers + an endpoint, one changed symbol without callers. */
+export function blast(over: Partial<BlastRadius> = {}): BlastRadius {
+  return {
+    changed_symbols: [
+      { name: 'chargeCard', file: 'src/payments/charge.ts', kind: 'function' },
+      { name: 'formatAmount', file: 'src/payments/format.ts', kind: 'function' },
+    ],
+    downstream: [
+      {
+        symbol: 'chargeCard',
+        callers: [
+          { name: 'checkoutHandler', file: 'src/api/checkout.ts', line: 42 },
+          { name: 'retryJob', file: 'src/jobs/retry.ts', line: 7 },
+        ],
+        endpoints_affected: ['POST /checkout'],
+        crons_affected: ['retry-payments'],
+      },
+    ],
+    summary: '2 changed symbols, 2 callers, 1 endpoints, 1 cron affected.',
+    degraded: false,
+    ...over,
+  };
+}
+
 type Impl<K extends keyof DevDigestApi> = DevDigestApi[K];
 
 /** Fake API: every method has a happy default; tests override single methods and read `calls`. */
@@ -155,6 +180,7 @@ export class FakeApi implements DevDigestApi {
   runResults: RunResult[] = [doneResult()];
 
   resolveImpl: Impl<'resolvePr'> = async () => prRef;
+  blastImpl: Impl<'getBlast'> = async () => blast();
   pollImpl: Impl<'pollRepo'> = async () => ({ synced: 1 });
   startImpl: Impl<'startReview'> = async (): Promise<ReviewRunResponse> => ({
     pr_id: PR_ID,
@@ -204,13 +230,16 @@ export class FakeApi implements DevDigestApi {
     this.calls.push(`listConventions ${repoId}`);
     return { candidates: this.conventions, last_scan_at: null };
   }
+  async getBlast(prId: string, signal?: AbortSignal): Promise<BlastRadius> {
+    this.calls.push(`getBlast ${prId}`);
+    return this.blastImpl(prId, signal);
+  }
 }
 
 export const testConfig = (over: Partial<McpConfig> = {}): McpConfig => ({
   apiUrl: 'http://127.0.0.1:3001',
   waitMs: 10_000,
   pollMs: 2_000,
-  blastRadius: false,
   structured: false,
   ...over,
 });

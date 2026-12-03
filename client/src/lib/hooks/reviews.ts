@@ -8,7 +8,9 @@ import { api, API_BASE } from "@/lib/api";
 import { notify } from "@/lib/toast";
 import { coreKeys } from "./core";
 import type {
+  BlastRadius,
   FindingActionKind,
+  PrHistory,
   PrIntentRecalculateResponse,
   PrIntentResponse,
   PrReviewComment,
@@ -27,7 +29,28 @@ export const reviewKeys = {
   comments: (prId: string | null | undefined) => ["pr-comments", prId] as const,
   intent: (prId: string | null | undefined) => ["pr-intent", prId] as const,
   smartDiff: (prId: string | null | undefined) => ["pr-smart-diff", prId] as const,
+  blast: (prId: string | null | undefined) => ["pr-blast", prId] as const,
+  history: (prId: string | null | undefined) => ["pr-history", prId] as const,
 };
+
+// ---- Blast radius (M4) — read from the repo-intel index, model-free ----
+/** Changed symbols → callers → endpoints / crons for the PR (`degraded` + `reason` when the index is not full). */
+export function usePrBlast(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: reviewKeys.blast(prId),
+    queryFn: () => api.get<BlastRadius>(`/pulls/${prId}/blast`),
+    enabled: !!prId,
+  });
+}
+
+/** Prior merged PRs that touched the same files (`{ history: [] }` when none / unavailable). */
+export function usePrHistory(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: reviewKeys.history(prId),
+    queryFn: () => api.get<PrHistory>(`/pulls/${prId}/history`),
+    enabled: !!prId,
+  });
+}
 
 // ---- Smart Diff (M3) — reviewer-ordered file groups, model-free ----
 /** The PR's files grouped by role (core → tests → wiring → docs → boilerplate). */
@@ -208,6 +231,9 @@ export function usePrRunsRefresh(prId: string | null | undefined) {
       intent: () => {
         if (prId) qc.invalidateQueries({ queryKey: reviewKeys.intent(prId) });
       },
+      blast: () => {
+        if (prId) qc.invalidateQueries({ queryKey: reviewKeys.blast(prId) });
+      },
     }),
     [qc, prId],
   );
@@ -215,8 +241,8 @@ export function usePrRunsRefresh(prId: string | null | undefined) {
 
 /**
  * Refresh the PR's review data when its in-flight runs settle (active count
- * goes from >0 to 0): reviews, run history, intent and Smart Diff
- * (`finding_lines`), so a tab that isn't streaming the run (Files changed)
+ * goes from >0 to 0): reviews, run history, intent, Smart Diff
+ * (`finding_lines`), blast radius and prior-PR history, so a tab that isn't streaming the run (Files changed)
  * still updates without a reload. Mount once per screen that shows them.
  */
 export function useRefreshOnRunsSettled(prId: string | null | undefined) {
@@ -234,6 +260,8 @@ export function useRefreshOnRunsSettled(prId: string | null | undefined) {
       reviewKeys.runs(prId),
       reviewKeys.intent(prId),
       reviewKeys.smartDiff(prId),
+      reviewKeys.blast(prId),
+      reviewKeys.history(prId),
     ]) {
       qc.invalidateQueries({ queryKey });
     }

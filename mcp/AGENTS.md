@@ -10,7 +10,7 @@ Package manager: **npm** (package-lock.json) — not pnpm. No build: runs TS sou
 - Run by hand (repo root): `TSX_TSCONFIG_PATH=mcp/tsconfig.json mcp/node_modules/.bin/tsx mcp/src/index.ts`
 - Install deps from the root: `./scripts/dev.sh --mcp`; registered for Claude Code in `/.mcp.json` (`devdigest`)
 - Env: `DEVDIGEST_API_URL` (default `http://127.0.0.1:3001`, loopback only), `DEVDIGEST_MCP_WAIT_MS`
-  (110000, clamped 10–600 s), `DEVDIGEST_MCP_POLL_MS` (2000), `DEVDIGEST_MCP_BLAST_RADIUS=1` (stub tool),
+  (110000, clamped 10–600 s), `DEVDIGEST_MCP_POLL_MS` (2000),
   `DEVDIGEST_MCP_STRUCTURED=1` (runs also as `structuredContent`)
 
 ## Map

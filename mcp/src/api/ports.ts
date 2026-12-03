@@ -1,5 +1,6 @@
 import type {
   Agent,
+  BlastRadius,
   ConventionList,
   PrRef,
   Repo,
@@ -51,4 +52,6 @@ export interface DevDigestApi {
   getRun(runId: string, signal?: AbortSignal): Promise<RunResult>;
   /** `GET /repos/:id/conventions` */
   listConventions(repoId: string, signal?: AbortSignal): Promise<ConventionList>;
+  /** `GET /pulls/:id/blast` — impact map read from the repo index; 404 `not_found` for an unknown PR. */
+  getBlast(prId: string, signal?: AbortSignal): Promise<BlastRadius>;
 }

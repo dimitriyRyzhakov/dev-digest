@@ -46,11 +46,11 @@ describe('metadata budget', () => {
 });
 
 describe('description lint', () => {
-  it('has the 4 default tools to lint', () => {
-    expect(tools).toHaveLength(4);
+  it('has the 5 default tools to lint', () => {
+    expect(tools).toHaveLength(5);
   });
 
-  it.each(['list_agents', 'run_agent_on_pr', 'get_findings', 'get_conventions'])('%s', (name) => {
+  it.each(['list_agents', 'run_agent_on_pr', 'get_findings', 'get_conventions', 'get_blast_radius'])('%s', (name) => {
     const description = tools.find((t) => t.name === name)?.description ?? '';
     const parts = sentences(description);
     expect(parts.length).toBeGreaterThanOrEqual(3);

@@ -11,6 +11,7 @@ import {
   REPO_ID,
   RUN_ID,
   agent,
+  blast,
   connect,
   convention,
   doneResult,
@@ -34,35 +35,36 @@ async function call(api: FakeApi, name: string, args: Record<string, unknown>) {
 const runArgs = { repo: 'acme/web', pr: 12, agent: 'Security' };
 
 describe('tool catalog', () => {
-  it('lists exactly the 4 tools with titles and annotations; no blast radius by default', async () => {
+  it('lists exactly the 5 tools with titles and annotations, get_blast_radius included by default', async () => {
     const client = await connect(new FakeApi());
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['get_conventions', 'get_findings', 'list_agents', 'run_agent_on_pr']);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'get_blast_radius',
+      'get_conventions',
+      'get_findings',
+      'list_agents',
+      'run_agent_on_pr',
+    ]);
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(byName.list_agents?.title).toBe('List DevDigest reviewer agents');
     expect(byName.run_agent_on_pr?.title).toBe('Review a pull request with a DevDigest agent');
     expect(byName.get_findings?.title).toBe('Get findings of a finished DevDigest review');
     expect(byName.get_conventions?.title).toBe('Get repository conventions from DevDigest');
+    expect(byName.get_blast_radius?.title).toBe('Get pull request blast radius from DevDigest');
     expect(byName.run_agent_on_pr?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
       openWorldHint: true,
     });
-    for (const name of ['list_agents', 'get_findings', 'get_conventions']) {
+    for (const name of ['list_agents', 'get_findings', 'get_conventions', 'get_blast_radius']) {
       expect(byName[name]?.annotations).toEqual({ readOnlyHint: true, idempotentHint: true, openWorldHint: false });
     }
   });
 
-  it('registers the get_blast_radius stub only with the flag, and it always errors with a next step', async () => {
-    const client = await connect(new FakeApi(), testConfig({ blastRadius: true }));
-    const { tools } = await client.listTools();
-    expect(tools).toHaveLength(5);
-    const stub = tools.find((t) => t.name === 'get_blast_radius');
-    expect(stub?.title).toBe('Get pull request blast radius (not available yet)');
-    const result = await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/web', pr: 12 } });
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain('Use get_findings');
+  it('mentions get_blast_radius in the instructions', async () => {
+    const client = await connect(new FakeApi());
+    expect(client.getInstructions()).toContain('get_blast_radius');
   });
 
   it('sends the server instructions (≤ 500 chars)', async () => {
@@ -475,5 +477,102 @@ describe('get_conventions', () => {
     const { text, isError } = await call(new FakeApi(), 'get_conventions', { repo: 'acme/other' });
     expect(isError).toBe(true);
     expect(text).toContain('Repository acme/other is not added to DevDigest');
+  });
+});
+
+describe('get_blast_radius', () => {
+  const blastArgs = { repo: 'acme/web', pr: 12 };
+
+  it('resolves the PR, reads GET /pulls/:id/blast once and lists symbols, callers, endpoints and crons', async () => {
+    const api = new FakeApi();
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(false);
+    expect(api.calls).toEqual(['resolvePr acme/web 12', `getBlast ${PR_ID}`]);
+    expect(text).toContain('## Blast radius of acme/web#12 — 2 changed symbols · 2 callers · 1 endpoints · 1 crons');
+    expect(text).toContain('Summary: 2 changed symbols, 2 callers, 1 endpoints, 1 cron affected.');
+    expect(text).toContain('<untrusted source="devdigest-blast">');
+    expect(text).toContain('- chargeCard — 2 callers');
+    expect(text).toContain('  - src/api/checkout.ts:42 (checkoutHandler)');
+    expect(text).toContain('  - src/jobs/retry.ts:7 (retryJob)');
+    expect(text).toContain('  - endpoints: POST /checkout');
+    expect(text).toContain('  - crons: retry-payments');
+    expect(text).toContain('No callers found for: formatAmount');
+    expect(text).not.toContain('Degraded');
+  });
+
+  it('degraded index → note with the reason and a resync step, data still listed', async () => {
+    const api = new FakeApi();
+    api.blastImpl = async () => blast({ degraded: true, reason: 'index_partial' });
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(false);
+    expect(text).toContain('Degraded (index_partial): the repo index is partial, so some callers may be missing.');
+    expect(text).toContain('Resync the repo index in DevDigest');
+    expect(text).toContain('  - src/api/checkout.ts:42 (checkoutHandler)');
+  });
+
+  it('no callers → non-error text naming the changed symbols', async () => {
+    const api = new FakeApi();
+    api.blastImpl = async () =>
+      blast({ downstream: [], summary: '2 changed symbols, no downstream callers found.' });
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(false);
+    expect(text).toContain('0 callers · 0 endpoints · 0 crons');
+    expect(text).toContain('No downstream callers found for the changed symbols.');
+    expect(text).toContain('No callers found for: chargeCard, formatAmount');
+  });
+
+  it('PR not imported → isError "not found in DevDigest" without calling the blast endpoint', async () => {
+    const api = new FakeApi();
+    api.resolveImpl = async () => {
+      throw new ApiError('pr_not_imported', 404, 'PR not imported', { repo_id: REPO_ID });
+    };
+    const { text, isError } = await call(api, 'get_blast_radius', { repo: 'acme/web', pr: 99 });
+    expect(isError).toBe(true);
+    expect(text).toBe(
+      'PR #99 of acme/web was not found in DevDigest — import it in DevDigest or check the number.',
+    );
+    expect(api.calls.some((c) => c.startsWith('getBlast'))).toBe(false);
+  });
+
+  it('blast endpoint 404 → the same "not found" message', async () => {
+    const api = new FakeApi();
+    api.blastImpl = async () => {
+      throw new ApiError('not_found', 404, 'Pull request not found');
+    };
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(true);
+    expect(text).toContain('PR #12 of acme/web was not found in DevDigest');
+  });
+
+  it('repo not added → repo catalog message', async () => {
+    const api = new FakeApi();
+    api.resolveImpl = async () => {
+      throw new ApiError('repo_not_found', 404, 'Repo not found');
+    };
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(true);
+    expect(text).toContain('Repository acme/web is not added to DevDigest');
+  });
+
+  it('API down → isError with the start command', async () => {
+    const api = new FakeApi();
+    api.blastImpl = async () => {
+      throw new ApiUnavailableError('http://127.0.0.1:3001');
+    };
+    const { text, isError } = await call(api, 'get_blast_radius', blastArgs);
+    expect(isError).toBe(true);
+    expect(text).toContain('DevDigest API is not reachable at http://127.0.0.1:3001');
+  });
+
+  it.each([
+    [{ repo: 'acme', pr: 12 }, 'repo must be "owner/name"'],
+    [{ repo: 'acme/web', pr: 0 }, 'pr must be a positive PR number.'],
+    [{ repo: 'acme/web', pr: 1.5 }, 'pr must be a positive PR number.'],
+  ])('bad args %j → isError with the fix, no API call', async (args, expected) => {
+    const api = new FakeApi();
+    const { text, isError } = await call(api, 'get_blast_radius', args);
+    expect(isError).toBe(true);
+    expect(text).toContain(expected);
+    expect(api.calls).toEqual([]);
   });
 });

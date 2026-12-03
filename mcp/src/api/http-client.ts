@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   Agent,
+  BlastRadius,
   ConventionList,
   PrRef,
   Repo,
@@ -195,6 +196,14 @@ export function createHttpApi(opts: HttpApiOptions): DevDigestApi {
         method: 'GET',
         path: `/repos/${idSegment(repoId, 'repo id')}/conventions`,
         schema: ConventionList,
+        signal,
+      }),
+
+    getBlast: async (prId, signal) =>
+      request({
+        method: 'GET',
+        path: `/pulls/${idSegment(prId, 'PR id')}/blast`,
+        schema: BlastRadius,
         signal,
       }),
   };

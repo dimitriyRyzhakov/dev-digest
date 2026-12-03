@@ -11,6 +11,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 ## What Doesn't Work
 <!-- dead ends and antipatterns, with why — the most valuable section -->
 - 2026-11-24 — `pnpm build` in client/ while `pnpm dev` runs there (also `scripts/e2e.sh`, which starts a 2nd `next dev` in client/) → the running dev server loses its `.next/` and serves 404 for its own JS/CSS; stop dev first, or build a copy (`rsync -a --exclude node_modules --exclude .next client/ <tmp>/client/` + symlink `node_modules`) (evidence: client/AGENTS.md#Commands)
+- 2026-12-02 — A hand-drawn SVG with a fixed wide viewBox + `maxWidth:100%` in the half-width PR Overview column (~460px) scaled down to ~0.6 and its labels became ~7px while tests stayed green → size the layout constants for the column (≤ ~430px total), render at scale 1 (`width`/`height` = layout, no `maxWidth`, parent `overflowX:auto`) and check the text size in the browser (evidence: client/src/app/repos/[repoId]/pulls/[number]/_components/BlastGraph/constants.ts#GRAPH)
 
 ## Codebase Patterns
 <!-- conventions and architecture decisions, with the reason -->

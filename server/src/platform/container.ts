@@ -45,6 +45,8 @@ import { IntentRepository } from '../modules/intent/repository.js';
 import { IntentService } from '../modules/intent/service.js';
 import { SmartDiffRepository } from '../modules/smart-diff/repository.js';
 import { SmartDiffService } from '../modules/smart-diff/service.js';
+import { BlastRepository } from '../modules/blast/repository.js';
+import { BlastService } from '../modules/blast/service.js';
 import { PullLookupRepository } from '../modules/pulls/repository.js';
 import { PullLookupService } from '../modules/pulls/service.js';
 import { RunQueryService } from '../modules/reviews/run-query.service.js';
@@ -103,6 +105,7 @@ export class Container {
   private _conventionsService?: ConventionsService;
   private _intentService?: IntentService;
   private _smartDiffService?: SmartDiffService;
+  private _blastService?: BlastService;
   private _priceBook?: PriceBook;
   private _pullLookupService?: PullLookupService;
   private _runQueryService?: RunQueryService;
@@ -211,6 +214,16 @@ export class Container {
   /** Smart Diff (M3): `GET /pulls/:id/smart-diff`, deterministic, no model call. */
   get smartDiffService(): SmartDiffService {
     return (this._smartDiffService ??= new SmartDiffService({ store: new SmartDiffRepository(this.db) }));
+  }
+
+  /** Blast radius + prior PRs (M4): `GET /pulls/:id/blast`, `GET /pulls/:id/history`. */
+  get blastService(): BlastService {
+    return (this._blastService ??= new BlastService({
+      store: new BlastRepository(this.db),
+      blast: (repoId, paths) => this.repoIntel.getBlastRadius(repoId, paths),
+      logPaths: (repo, ref, paths, limit) => this.git.logPaths(repo, ref, paths, limit),
+      github: () => this.github(),
+    }));
   }
 
   /** PR lookup (`GET /pulls/resolve`): GitHub owner/name + number → internal ids. */

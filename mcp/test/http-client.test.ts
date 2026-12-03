@@ -149,4 +149,58 @@ describe('createHttpApi', () => {
     await expect(api.listRuns('../agents')).rejects.toMatchObject({ code: 'invalid_id' });
     expect(calls).toHaveLength(0);
   });
+
+  describe('getBlast', () => {
+    const blastBody = {
+      changed_symbols: [{ name: 'chargeCard', file: 'src/charge.ts', kind: 'function' }],
+      downstream: [
+        {
+          symbol: 'chargeCard',
+          callers: [{ name: 'checkout', file: 'src/api/checkout.ts', line: 42 }],
+          endpoints_affected: ['POST /checkout'],
+          crons_affected: [],
+        },
+      ],
+      summary: '1 changed symbols, 1 callers, 1 endpoints, 0 cron affected.',
+      degraded: true,
+      reason: 'index_partial',
+    };
+
+    it('GETs /pulls/:id/blast and parses the body with BlastRadius', async () => {
+      const calls: Call[] = [];
+      const api = createHttpApi({ baseUrl: BASE, fetchImpl: fakeFetch(200, JSON.stringify(blastBody), calls) });
+      await expect(api.getBlast(PR_ID)).resolves.toEqual(blastBody);
+      expect(calls[0]!.url).toBe(`${BASE}/pulls/${PR_ID}/blast`);
+      expect(calls[0]!.init?.method).toBe('GET');
+    });
+
+    it('accepts a body without degraded / reason (older API)', async () => {
+      const { degraded: _d, reason: _r, ...legacy } = blastBody;
+      const api = createHttpApi({ baseUrl: BASE, fetchImpl: fakeFetch(200, JSON.stringify(legacy)) });
+      await expect(api.getBlast(PR_ID)).resolves.toEqual(legacy);
+    });
+
+    it('rejects a body that breaks the contract (unknown reason) as bad_response', async () => {
+      const api = createHttpApi({
+        baseUrl: BASE,
+        fetchImpl: fakeFetch(200, JSON.stringify({ ...blastBody, reason: 'because' })),
+      });
+      await expect(api.getBlast(PR_ID)).rejects.toMatchObject({ code: 'bad_response' });
+    });
+
+    it('maps a 404 envelope to ApiError not_found', async () => {
+      const api = createHttpApi({
+        baseUrl: BASE,
+        fetchImpl: fakeFetch(404, JSON.stringify({ error: { code: 'not_found', message: 'Pull request not found' } })),
+      });
+      await expect(api.getBlast(PR_ID)).rejects.toMatchObject({ code: 'not_found', status: 404 });
+    });
+
+    it('refuses a non-uuid PR id without calling the API', async () => {
+      const calls: Call[] = [];
+      const api = createHttpApi({ baseUrl: BASE, fetchImpl: fakeFetch(200, '{}', calls) });
+      await expect(api.getBlast('../repos')).rejects.toMatchObject({ code: 'invalid_id' });
+      expect(calls).toHaveLength(0);
+    });
+  });
 });

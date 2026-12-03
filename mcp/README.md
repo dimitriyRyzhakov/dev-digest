@@ -16,7 +16,7 @@ stays in `server/` and `reviewer-core/`.
 | `run_agent_on_pr` | `repo` (`"owner/name"`), `pr`, `agent` (name or id), `severity_min?`, `limit?`, `response_format?` | Starts **one paid review**, waits for it and returns verdict, score, merge gate and findings. The only write tool. |
 | `get_findings` | `repo`, `pr`, `agent?`, `run_id?`, `severity_min?`, `limit?`, `response_format?` | Verdict and findings of an already finished run (latest by default). Never starts a run. |
 | `get_conventions` | `repo`, `include_pending?`, `limit?`, `response_format?` | The repo's house conventions with evidence `path:lines`. Never runs an extraction. |
-| `get_blast_radius` | `repo`, `pr` | Stub, registered only with `DEVDIGEST_MCP_BLAST_RADIUS=1`; always returns `isError` pointing to the other tools. |
+| `get_blast_radius` | `repo`, `pr` | Impact map from `GET /pulls/:id/blast` (the same map as the UI Blast card): per changed symbol its callers `file:line (caller)`, endpoints and crons, plus a degraded note with the reason when the repo index is incomplete. Read-only; never imports the PR. |
 
 Shared args: `severity_min` = `CRITICAL` \| `WARNING` \| `SUGGESTION` (default `SUGGESTION`);
 `limit` 1–50, default 20 (10 when `response_format = "detailed"`); `response_format` =
@@ -67,7 +67,7 @@ sequenceDiagram
 The repo's `.mcp.json` registers the server as `devdigest`:
 `mcp/node_modules/.bin/tsx mcp/src/index.ts` with `TSX_TSCONFIG_PATH=mcp/tsconfig.json`
 (required: it resolves the `@devdigest/shared` path alias). In Claude Code run `/mcp` and approve
-`devdigest`; it should show 4 tools.
+`devdigest`; it should show 5 tools.
 
 MCP Inspector, from `mcp/`: `npm run inspect` (or `pnpm inspect`). The same from the repo root:
 
@@ -82,7 +82,6 @@ TSX_TSCONFIG_PATH=mcp/tsconfig.json npx @modelcontextprotocol/inspector mcp/node
 | `DEVDIGEST_API_URL` | `http://127.0.0.1:3001` | origin only; host must be loopback (`localhost`, `127.x`, `[::1]`); no credentials |
 | `DEVDIGEST_MCP_WAIT_MS` | `110000` | how long `run_agent_on_pr` waits; clamped 10 000–600 000 |
 | `DEVDIGEST_MCP_POLL_MS` | `2000` | run polling interval; clamped 500–10 000 |
-| `DEVDIGEST_MCP_BLAST_RADIUS` | off | `1` / `true` registers the `get_blast_radius` stub |
 | `DEVDIGEST_MCP_STRUCTURED` | off | `1` / `true`: `run_agent_on_pr` / `get_findings` also return the run as `structuredContent` (JSON tree in MCP Inspector) |
 
 ## Output size and untrusted text

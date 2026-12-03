@@ -102,6 +102,8 @@ export const messages = {
     `Repository ${echo(repo, 140)} is not added to DevDigest. Add it in the DevDigest UI (Repositories) at ${STUDIO_URL}, wait for the clone, then retry.`,
   prNotImported: (repo: string, pr: number) =>
     `PR #${pr} of ${echo(repo, 140)} is not imported yet. Call run_agent_on_pr to import and review it.`,
+  prNotFound: (repo: string, pr: number) =>
+    `PR #${pr} of ${echo(repo, 140)} was not found in DevDigest — import it in DevDigest or check the number.`,
   /** `reason` = the API's poll error (untrusted); omitted → the PR is just not among the synced open PRs. */
   prNotOnGitHub: (repo: string, pr: number, reason?: string) =>
     reason === undefined

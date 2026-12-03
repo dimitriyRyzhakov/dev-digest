@@ -19,8 +19,6 @@ export interface McpConfig {
   waitMs: number;
   /** Poll interval of GET /runs/:id while waiting. */
   pollMs: number;
-  /** Register the get_blast_radius stub (off by default). */
-  blastRadius: boolean;
   /**
    * Also return review runs as `structuredContent` (a JSON tree in MCP Inspector).
    * Off by default: LLM clients may forward both text and JSON (≈2× tokens), and
@@ -48,7 +46,6 @@ const EnvSchema = z.object({
   DEVDIGEST_API_URL: z.string().trim().min(1).optional(),
   DEVDIGEST_MCP_WAIT_MS: intString.optional(),
   DEVDIGEST_MCP_POLL_MS: intString.optional(),
-  DEVDIGEST_MCP_BLAST_RADIUS: z.string().trim().optional(),
   DEVDIGEST_MCP_STRUCTURED: z.string().trim().optional(),
 });
 
@@ -107,7 +104,6 @@ export function parseConfig(env: Record<string, string | undefined>): ConfigResu
       apiUrl: api.url,
       waitMs: clamp(wait, WAIT_MS.min, WAIT_MS.max),
       pollMs: clamp(poll, POLL_MS.min, POLL_MS.max),
-      blastRadius: isOn(e.DEVDIGEST_MCP_BLAST_RADIUS),
       structured: isOn(e.DEVDIGEST_MCP_STRUCTURED),
     },
   };

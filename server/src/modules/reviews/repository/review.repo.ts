@@ -1,10 +1,28 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
-import type { Finding, FindingRecord, ReviewRecord } from '@devdigest/shared';
+import {
+  FindingCategory,
+  FindingKind,
+  Severity,
+  TrifectaComponent,
+  Verdict,
+  type Finding,
+  type FindingRecord,
+  type ReviewRecord,
+} from '@devdigest/shared';
 import type { FindingRow, PullRow } from '../../../db/rows.js';
 
 export type ReviewRow = typeof t.reviews.$inferSelect;
+
+// Stored text / jsonb columns are parsed at the repository edge. A legacy or
+// malformed value degrades to a safe default instead of failing the whole read.
+const StoredSeverity = Severity.catch('SUGGESTION');
+const StoredCategory = FindingCategory.catch('style');
+const StoredKind = FindingKind.catch('finding');
+const StoredVerdict = Verdict.nullable().catch(null);
+const StoredTrifecta = z.array(TrifectaComponent).nullable().catch(null);
 
 // ---- reviews + findings ---------------------------------------------------
 
@@ -97,8 +115,8 @@ export async function reviewForRun(db: Db, runId: string): Promise<ReviewRecord 
 export function rowToFindingRecord(row: FindingRow): FindingRecord {
   return {
     id: row.id,
-    severity: row.severity as FindingRecord['severity'],
-    category: row.category as FindingRecord['category'],
+    severity: StoredSeverity.parse(row.severity),
+    category: StoredCategory.parse(row.category),
     title: row.title,
     file: row.file,
     start_line: row.startLine,
@@ -106,8 +124,8 @@ export function rowToFindingRecord(row: FindingRow): FindingRecord {
     rationale: row.rationale,
     suggestion: row.suggestion ?? null,
     confidence: row.confidence,
-    kind: (row.kind as FindingRecord['kind']) ?? 'finding',
-    trifecta_components: (row.trifectaComponents as FindingRecord['trifecta_components']) ?? null,
+    kind: StoredKind.parse(row.kind),
+    trifecta_components: StoredTrifecta.parse(row.trifectaComponents ?? null),
     evidence: null,
     review_id: row.reviewId,
     accepted_at: row.acceptedAt?.toISOString() ?? null,
@@ -128,7 +146,7 @@ export function rowToReviewRecord(
     run_id: review.runId,
     agent_name: agentName ?? null,
     kind: review.kind,
-    verdict: (review.verdict as ReviewRecord['verdict']) ?? null,
+    verdict: StoredVerdict.parse(review.verdict ?? null),
     summary: review.summary,
     score: review.score,
     model: review.model,

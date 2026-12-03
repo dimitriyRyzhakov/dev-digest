@@ -5,7 +5,7 @@ describe('parseConfig', () => {
   it('uses loopback defaults', () => {
     expect(parseConfig({})).toEqual({
       ok: true,
-      config: { apiUrl: 'http://127.0.0.1:3001', waitMs: WAIT_MS.default, pollMs: POLL_MS.default, blastRadius: false, structured: false },
+      config: { apiUrl: 'http://127.0.0.1:3001', waitMs: WAIT_MS.default, pollMs: POLL_MS.default, structured: false },
     });
   });
 
@@ -57,14 +57,10 @@ describe('parseConfig', () => {
     expect(parseConfig({ DEVDIGEST_MCP_WAIT_MS: '2m' }).ok).toBe(false);
   });
 
-  it.each([
-    ['1', true],
-    ['true', true],
-    ['0', false],
-    ['', false],
-  ])('blast radius flag %s → %s', (value, expected) => {
-    const result = parseConfig({ DEVDIGEST_MCP_BLAST_RADIUS: value });
-    expect(result.ok && result.config.blastRadius).toBe(expected);
+  it('ignores the removed DEVDIGEST_MCP_BLAST_RADIUS flag (get_blast_radius is always on)', () => {
+    const result = parseConfig({ DEVDIGEST_MCP_BLAST_RADIUS: '1' });
+    expect(result).toEqual(parseConfig({}));
+    expect(result.ok && 'blastRadius' in result.config).toBe(false);
   });
 
   it.each([

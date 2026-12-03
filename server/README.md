@@ -72,6 +72,7 @@ flowchart TB
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
     intent["intent (M3)<br/>/pulls/:id/intent"]
     smartDiff["smart-diff (M3)<br/>/pulls/:id/smart-diff"]
+    blast["blast (M4)<br/>/pulls/:id/blast · /pulls/:id/history"]
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/skills"]
@@ -177,6 +178,23 @@ before the first review run.
 | GET | `/pulls/:id/smart-diff` | `SmartDiff`: always five groups (`core`, `tests`, `wiring`, `docs`, `boilerplate`), `finding_lines` per file; 404 outside the workspace |
 
 Rules, data flow and precedence cases: [docs/smart-diff.md](docs/smart-diff.md).
+
+## Blast radius (M4)
+
+`modules/blast/` shows what a PR can break: changed symbols → callers (`file:line`) → endpoints and
+crons. It reads the repo-intel index once through `repoIntel.getBlastRadius`, with no model call
+and no network call. The same route feeds the Overview `BlastCard` and the `get_blast_radius` MCP
+tool.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/:id/blast` | `BlastRadius`: `changed_symbols`, `downstream` (rank order, ≤ 20 callers per symbol), code-built `summary`, optional `degraded` + `reason` (`flag_off` / `index_failed` / `index_partial` / `repo_too_large` / `no_data`); logs `blast: served from index`; 404 outside the workspace |
+| GET | `/pulls/:id/history` | `PrHistory`: up to 5 earlier PRs named in base-branch commit subjects that touched the first 10 changed files, from the local clone's `git log` + GitHub PR metadata; no token, git or GitHub error → `{ history: [] }`, never 5xx; 404 outside the workspace |
+
+Data flow, mapping, degraded reasons and history caps:
+[docs/blast-radius.md](docs/blast-radius.md). Facade rules:
+[src/modules/repo-intel/README.md](src/modules/repo-intel/README.md#getblastradius-m4).
+Spec: [specs/M4-blast-radius.md](specs/M4-blast-radius.md).
 
 ## Review context (non-obvious)
 

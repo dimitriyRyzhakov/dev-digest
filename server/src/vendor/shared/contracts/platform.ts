@@ -228,6 +228,7 @@ export const PrDetail = PrMeta.extend({
   files: z.array(PrFile),
   commits: z.array(PrCommit),
   linked_issue: IssueMeta.nullish(),
+  merged_at: z.string().nullish(),
 });
 export type PrDetail = z.infer<typeof PrDetail>;
 
