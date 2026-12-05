@@ -1,16 +1,45 @@
 {
+  "title": "Blast radius",
   "stat": {
-    "symbols": "symbols",
-    "callers": "callers",
-    "endpoints": "endpoints",
-    "crons": "cron/jobs"
+    "symbols": "{count, plural, one {symbol} other {symbols}}",
+    "callers": "{count, plural, one {caller} other {callers}}",
+    "endpoints": "{count, plural, one {endpoint} other {endpoints}}",
+    "crons": "{count, plural, one {cron} other {crons}}"
   },
   "view": {
-    "tree": "tree",
-    "graph": "graph"
+    "tree": "Tree",
+    "graph": "Graph",
+    "label": "Blast radius view"
   },
-  "callerCount": "{count} callers",
-  "noDownstream": "{count} changed symbol(s), no downstream callers found.",
+  "callerCount": "{count, plural, one {# caller} other {# callers}}",
+  "noDownstream": "{count, plural, one {# changed symbol} other {# changed symbols}}, no downstream callers found.",
+  "noCallers": "No callers found for: {symbols}",
+  "groups": {
+    "endpoints": "Endpoints",
+    "crons": "Cron / jobs"
+  },
+  "toggleSymbol": "Show or hide callers of {symbol}",
+  "degraded": {
+    "flag_off": "Index off: text-search fallback",
+    "index_failed": "Index failed: text-search fallback",
+    "index_partial": "Index partial: results may be incomplete",
+    "repo_too_large": "Repo too large to index",
+    "no_data": "No index data for this repo"
+  },
+  "resync": "Resync",
+  "resyncing": "Resyncing…",
+  "resyncTitle": "Fetch the latest code and re-index the repo",
+  "error": "Could not load the blast radius.",
+  "prior": {
+    "title": "Prior PRs touching these files",
+    "byline": "{author} · {date} · {files, plural, one {# shared file} other {# shared files}}"
+  },
+  "legend": {
+    "symbol": "Changed symbol",
+    "caller": "Caller",
+    "endpoint": "Endpoint",
+    "cron": "Cron / job"
+  },
   "graph": {
     "empty": "No downstream callers to graph.",
     "ariaLabel": "Blast radius graph"

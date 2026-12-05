@@ -178,6 +178,27 @@ export const PrMeta = z.object({
 });
 export type PrMeta = z.infer<typeof PrMeta>;
 
+/**
+ * Query of `GET /pulls/resolve`: a GitHub `owner/name` + PR number → internal ids.
+ * The repo grammar mirrors the GitHub owner / repo-name rules (modules/repos/constants.ts).
+ */
+export const PrResolveQuery = z.object({
+  repo: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
+  number: z.coerce.number().int().positive().max(2_147_483_647),
+});
+export type PrResolveQuery = z.infer<typeof PrResolveQuery>;
+
+/** Response of `GET /pulls/resolve`: the internal ids of an imported PR. */
+export const PrRef = z.object({
+  repo_id: z.string(),
+  pr_id: z.string(),
+  number: z.number().int(),
+  title: z.string(),
+  head_sha: z.string(),
+  status: PrStatus,
+});
+export type PrRef = z.infer<typeof PrRef>;
+
 export const PrFile = z.object({
   path: z.string(),
   additions: z.number().int(),
@@ -207,6 +228,7 @@ export const PrDetail = PrMeta.extend({
   files: z.array(PrFile),
   commits: z.array(PrCommit),
   linked_issue: IssueMeta.nullish(),
+  merged_at: z.string().nullish(),
 });
 export type PrDetail = z.infer<typeof PrDetail>;
 

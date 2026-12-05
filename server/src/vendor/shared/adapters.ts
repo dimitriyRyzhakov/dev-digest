@@ -202,6 +202,12 @@ export interface GitCommit {
   date: string;
 }
 
+/** A commit from `GitClient.logPaths`; `message` is the subject line only. */
+export interface GitPathCommit extends GitCommit {
+  /** Repo-relative paths (of the requested ones) this commit touched. */
+  files: string[];
+}
+
 export interface GitClient {
   clone(repo: RepoRef, url: string, opts?: CloneOptions): Promise<{ path: string }>;
   fetchPullHead(repo: RepoRef, n: number): Promise<void>;
@@ -231,6 +237,15 @@ export interface GitClient {
    * 64 KB) are refused. Returns `null` on ANY refusal or failure; never throws.
    */
   showFile(repo: RepoRef, sha: string, path: string, opts?: { maxBytes?: number }): Promise<string | null>;
+  /**
+   * Commits on `ref` (tried as `origin/<ref>`, then `<ref>`) that touched any of
+   * `paths`, newest first, at most `limit`, each with the touched paths
+   * (NUL-separated `git log -z --name-only`, so non-ASCII paths come back
+   * unquoted). A ref that is not a plain branch name (leading `-`, `..`,
+   * whitespace / control chars, > 255 chars), empty `paths`, or any git failure
+   * returns `[]`; never throws.
+   */
+  logPaths(repo: RepoRef, ref: string, paths: string[], limit: number): Promise<GitPathCommit[]>;
   clonePathFor(repo: RepoRef): string;
 }
 

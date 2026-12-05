@@ -9,6 +9,7 @@ import type {
   UnifiedDiff,
   BlameLine,
   GitCommit,
+  GitPathCommit,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './diff-parser.js';
 
@@ -264,6 +265,52 @@ export class SimpleGitClient implements GitClient {
     }));
   }
 
+  /**
+   * Commits on `ref` that touched any of `paths`, newest first (M4 prior PRs).
+   * `ref` is a DB-sourced branch name: anything that is not a plain branch name
+   * is refused, it goes after `--end-of-options`, and paths go after `--` as
+   * `:(literal)` pathspecs. `-z` keeps non-ASCII paths unquoted. Tries
+   * `origin/<ref>` first, then `<ref>`. Returns `[]` on refusal or ANY git
+   * failure; never throws.
+   */
+  async logPaths(
+    repo: RepoRef,
+    ref: string,
+    paths: string[],
+    limit: number,
+  ): Promise<GitPathCommit[]> {
+    if (!isSafeBranchRef(ref)) return [];
+    const specs = paths.filter((p) => p.length > 0 && !p.includes('\0')).map((p) => `:(literal)${p}`);
+    if (specs.length === 0) return [];
+    const n = Math.max(1, Math.min(Math.floor(limit) || 1, MAX_LOG_PATHS_LIMIT));
+    let g: SimpleGit;
+    try {
+      g = this.git(repo);
+    } catch {
+      return [];
+    }
+    for (const candidate of [`origin/${ref}`, ref]) {
+      try {
+        const raw = await g.raw([
+          'log',
+          '-z',
+          '--name-only',
+          `--format=${LOG_REC}%H${LOG_SEP}%an${LOG_SEP}%aI${LOG_SEP}%s`,
+          '-n',
+          String(n),
+          '--end-of-options',
+          candidate,
+          '--',
+          ...specs,
+        ]);
+        return parsePathLog(raw);
+      } catch {
+        // Unknown ref (e.g. no remote-tracking branch) → try the next form.
+      }
+    }
+    return [];
+  }
+
   async readFile(repo: RepoRef, path: string): Promise<string> {
     // S6 — the clone is untrusted: prove the real path (after symlinks) is
     // still inside it before reading.
@@ -302,6 +349,48 @@ export class SimpleGitClient implements GitClient {
       return null;
     }
   }
+}
+
+/** Hard ceiling for `logPaths` `limit`, whatever the caller asks. */
+const MAX_LOG_PATHS_LIMIT = 500;
+/** Record start / field separator in the `logPaths` format (ASCII RS / US). */
+const LOG_REC = '%x1e';
+const LOG_SEP = '%x1f';
+
+/**
+ * A plain branch name we are willing to hand to `git log`: no leading `-`
+ * (option injection), no `..` (range), no whitespace / control chars, no
+ * revision syntax (`~ ^ : ? * [ \ @{`), ≤ 255 chars.
+ */
+function isSafeBranchRef(ref: string): boolean {
+  if (!ref || ref.length > 255) return false;
+  if (ref.startsWith('-') || ref.includes('..') || ref.includes('@{')) return false;
+  // eslint-disable-next-line no-control-regex
+  return !/[\s\x00-\x1f\x7f~^:?*[\\]/.test(ref);
+}
+
+/**
+ * Parse `git log -z --name-only --format=<RS>sha<US>author<US>date<US>subject`.
+ * Each record starts with RS; the header ends at the first newline / NUL and
+ * the remaining NUL / newline-separated tokens are file paths (unquoted
+ * thanks to `-z`).
+ */
+function parsePathLog(raw: string): GitPathCommit[] {
+  const out: GitPathCommit[] = [];
+  for (const record of raw.split('\x1e')) {
+    if (!record) continue;
+    const [header = '', ...rest] = record.split(/[\n\0]/);
+    const [sha, author, date, subject] = header.split('\x1f');
+    if (!sha || author === undefined || !date) continue;
+    out.push({
+      sha,
+      author,
+      date,
+      message: subject ?? '',
+      files: rest.filter((f) => f.length > 0),
+    });
+  }
+  return out;
 }
 
 /** Default cap for `showFile` (spec/plan files are small text). */

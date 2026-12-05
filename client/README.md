@@ -33,7 +33,7 @@ flowchart TD
   SETTINGS["/settings/:section<br/>API keys · models"]
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
-  PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
+  PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>GET /pulls/:id/blast · /pulls/:id/history<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
   AGENTS -->|"/agents · /agents/:id"| API
   AGENT -->|"GET · POST /agents/:id/skills"| API
   SKILLS -->|"/skills · /skills/:id · POST /skills/import/preview"| API
@@ -72,6 +72,42 @@ Spec: [specs/M3-intent-layer.md](specs/M3-intent-layer.md).
 The Files changed tab groups files by role (core, tests, wiring, docs, boilerplate) from
 `GET /pulls/:id/smart-diff` (`usePrSmartDiff`), with a Smart/Original toggle, and shows the latest
 review findings inline. Details: [docs/smart-diff-files-changed.md](docs/smart-diff-files-changed.md).
+
+## Blast radius on Overview (M4)
+
+`OverviewTab` renders, top to bottom:
+
+1. The `VerdictBanner` of the latest review (`latestReview`, passed by `PrDetailView` as
+   `runs[0]`). The row is omitted before the first review.
+2. A grid with `IntentCard` and `BlastCard` (`repeat(auto-fit, minmax(min(420px, 100%), 1fr))`,
+   each cell `minWidth: 0`). On a narrow container the cards stack, and a lone card takes the
+   whole row.
+3. The PR description.
+
+Hooks (all in `src/lib/hooks/reviews.ts`, keys only via `reviewKeys`):
+
+| Hook | Request | Key | Used by |
+|---|---|---|---|
+| `usePrBlast(prId)` | `GET /pulls/:id/blast` → `BlastRadius` | `reviewKeys.blast` (`["pr-blast", prId]`) | `BlastCard` |
+| `usePrHistory(prId)` | `GET /pulls/:id/history` → `PrHistory` | `reviewKeys.history` (`["pr-history", prId]`) | `PriorPrs` |
+| `usePrRunsRefresh(prId).blast()` | invalidates the blast key only | `reviewKeys.blast` | `BlastCard` Resync |
+| `useResyncRepoIntel(repoId)` (`src/lib/hooks/repo-intel.ts`) | `POST /repos/:id/resync` | — | `BlastCard` Resync |
+
+`useRefreshOnRunsSettled` also invalidates the blast and history keys when the PR's runs settle.
+
+Components (`src/app/repos/[repoId]/pulls/[number]/_components/`):
+
+| Component | Role |
+|---|---|
+| `BlastCard` | Header with 4 stats from the pure `blastStats` (symbols, callers, unique endpoints, unique crons) and a Tree / Graph toggle (Tree first). States: skeleton while loading, muted error text, "no downstream callers" line. When `degraded` is true it shows a `degraded.<reason>` badge and a Resync button; on success it refetches the blast. Data stays visible. |
+| `BlastTree` | One collapsible row per `downstream` group in server (rank) order, the first one open. Callers render as `file:line` links to GitHub at the PR head (`githubBlobUrl`, `target="_blank"`, `rel="noopener noreferrer"`), or plain text without a repo name / head sha. The path is cut at the start so `:line` stays visible. Endpoint and cron chips are separate groups. One muted line lists changed symbols without callers (`symbolsWithoutCallers`). |
+| `BlastGraph` | Pure SVG in three columns (symbol → callers → endpoints / crons) from the pure `layoutGraph`. Endpoint / cron edges start at the symbol and are dashed. Labels are truncated with the full text in `<title>`, and caller nodes show the caller name. Sizes in `BlastGraph/constants.ts` fit the half-width column at scale 1. |
+| `PriorPrs` | Collapsible list with a count badge: `#N title`, `author · date · shared files`, `notes`. Hidden when the history is empty. |
+
+All strings come from `messages/en/blast.json` (ICU plurals for counts). Symbol names, paths, PR
+titles and notes are repo or author content and render as plain text only. Server side:
+[server/docs/blast-radius.md](../server/docs/blast-radius.md). Spec:
+[specs/M4-blast-radius.md](specs/M4-blast-radius.md).
 
 Cross-cutting chrome lives in `src/components/app-shell` (nav, breadcrumbs,
 `g`-then-key shortcuts). Pages are thin; feature logic sits in colocated

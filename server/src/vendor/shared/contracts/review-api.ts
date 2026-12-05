@@ -10,6 +10,7 @@ import {
   IntentUnresolvedRef,
   SmartDiff,
 } from './brief.js';
+import { RunSummary } from './trace.js';
 
 /**
  * A2 — Review-Core API surface contracts. These extend the core
@@ -64,6 +65,16 @@ export const ReviewRunResponse = z.object({
   reviews: z.array(ReviewRecord),
 });
 export type ReviewRunResponse = z.infer<typeof ReviewRunResponse>;
+
+/**
+ * Response of `GET /runs/:id`: one run's status together with the review it
+ * produced. `review` is null while the run is running, and on failed/cancelled runs.
+ */
+export const RunResult = z.object({
+  run: RunSummary,
+  review: ReviewRecord.nullable(),
+});
+export type RunResult = z.infer<typeof RunResult>;
 
 /**
  * Intent persisted for a PR (M3). `intent` holds the one-sentence summary;

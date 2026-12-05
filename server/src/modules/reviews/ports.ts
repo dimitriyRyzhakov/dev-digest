@@ -1,7 +1,9 @@
 import type {
   IntentTraceSnapshot,
   PrIntentRecord,
+  ReviewRecord,
   RunEventKind,
+  RunSummary,
   UnifiedDiff,
 } from '@devdigest/shared';
 import type { PromptIntent } from '@devdigest/reviewer-core';
@@ -55,4 +57,17 @@ export interface PrIntentResolver {
   toPromptIntent(intent: ResolvedPrIntent): PromptIntent;
   /** The run trace's `intent` snapshot. */
   toTraceSnapshot(intent: ResolvedPrIntent): IntentTraceSnapshot;
+}
+
+/** Read side of a single run (`GET /runs/:id`); contract types only. */
+export interface RunReadStore {
+  /** The run's summary row, scoped to the workspace; undefined when absent there. */
+  getRunSummary(workspaceId: string, runId: string): Promise<RunSummary | undefined>;
+  /** The review (kind 'review') the run produced, with its findings. Not workspace-scoped:
+   *  call only after `getRunSummary` found the run in the workspace. */
+  reviewForRun(runId: string): Promise<ReviewRecord | undefined>;
+}
+
+export interface RunQueryDeps {
+  runs: RunReadStore;
 }

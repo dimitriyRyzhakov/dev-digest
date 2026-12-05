@@ -37,6 +37,26 @@ describe('assemblePrompt — shared injection guard (server + CI)', () => {
   });
 });
 
+describe('assemblePrompt — output language rule', () => {
+  const skills = [{ name: 'S1', description: 'd', body: 'b' }];
+  const sys = systemOf({ system: 'AGENT-SYS', diff: 'DIFF', skills });
+
+  it('tells every agent to answer in English, summary included', () => {
+    expect(sys).toMatch(/OUTPUT LANGUAGE/);
+    expect(sys).toMatch(/summary[^.]*in English/);
+  });
+
+  it('sits after the agent prompt and skills, before the guard', () => {
+    const langAt = sys.indexOf('OUTPUT LANGUAGE');
+    expect(langAt).toBeGreaterThan(sys.indexOf('### Skill 1: S1'));
+    expect(langAt).toBeLessThan(sys.indexOf('SECURITY — read carefully'));
+  });
+
+  it('is trusted system text, not part of the user message', () => {
+    expect(userOf({ system: 'sys', diff: 'DIFF' })).not.toContain('OUTPUT LANGUAGE');
+  });
+});
+
 describe('assemblePrompt — ## PR description', () => {
   it('renders the section (untrusted-wrapped) before the diff when present', () => {
     const { messages, assembly } = assemblePrompt({

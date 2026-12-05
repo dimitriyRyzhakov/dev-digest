@@ -35,8 +35,8 @@ Empty slots are omitted, so `assemblePrompt` simply leaves those sections out.
 
 **Skills (M2)** are `PromptSkill { name, description, body }[]`, already filtered
 to the agent's enabled links and in link order. They are rendered into the
-**system** message: agent prompt → `## Skills (apply in order)` → injection guard
-(always last). `renderSkillBlock` / `renderSkillsBlock` are exported so the
+**system** message: agent prompt → `## Skills (apply in order)` → output-language
+rule (answer in English) → injection guard (always last). `renderSkillBlock` / `renderSkillsBlock` are exported so the
 server can count tokens per skill for the run trace.
 Spec: [specs/M2-skills-in-system-prompt.md](specs/M2-skills-in-system-prompt.md).
 

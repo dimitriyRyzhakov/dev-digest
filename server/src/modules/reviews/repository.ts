@@ -1,6 +1,7 @@
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { Finding, RunSummary, RunTrace } from '@devdigest/shared';
+import type { Finding, ReviewRecord, RunSummary, RunTrace } from '@devdigest/shared';
+import type { RunReadStore } from './ports.js';
 
 /**
  * A2 — review data-access. The ONLY layer touching the DB for the review
@@ -23,8 +24,18 @@ import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
 
-export class ReviewRepository {
+export class ReviewRepository implements RunReadStore {
   constructor(private db: Db) {}
+
+  // ---- single-run read (RunReadStore, `GET /runs/:id`) -------------------
+
+  getRunSummary(workspaceId: string, runId: string): Promise<RunSummary | undefined> {
+    return runRepo.getRunSummary(this.db, workspaceId, runId);
+  }
+
+  reviewForRun(runId: string): Promise<ReviewRecord | undefined> {
+    return reviewRepo.reviewForRun(this.db, runId);
+  }
 
   // ---- PR lookup (workspace-scoped) --------------------------------------
 

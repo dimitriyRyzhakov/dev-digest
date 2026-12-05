@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import type { PrMeta, PrDetail, GitHubClient, PrReviewComment } from '@devdigest/shared';
-import { PrCommentInput } from '@devdigest/shared';
+import type { PrMeta, PrDetail, PrRef, GitHubClient, PrReviewComment } from '@devdigest/shared';
+import { PrCommentInput, PrResolveQuery } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
 import { getContext } from '../_shared/context.js';
 import { upsertPullRequests } from '../_shared/pull-sync.js';
@@ -15,6 +15,7 @@ import { deriveReviewStatus } from './status.js';
  *   GET /repos/:id/pulls → list PRs for a repo (open + recently merged/closed,
  *                          synced from GitHub, persisted). `status` is GitHub's
  *                          merge state (open/merged/closed).
+ *   GET /pulls/resolve?repo=owner/name&number=N → PrRef (internal ids; no GitHub sync)
  *   GET /pulls/:id       → full PR detail (diff/files, commits, body, linked issue)
  *
  * Import is idempotent (unique repo_id+number). Review trigger is MANUAL
@@ -144,6 +145,16 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
       };
     });
   });
+
+  // Static path wins over `/pulls/:id` in the router; kept above it for readers.
+  app.get(
+    '/pulls/resolve',
+    { schema: { querystring: PrResolveQuery } },
+    async (req): Promise<PrRef> => {
+      const { workspaceId } = await getContext(container, req);
+      return container.pullLookupService.resolve(workspaceId, req.query);
+    },
+  );
 
   app.get('/pulls/:id', { schema: { params: IdParams } }, async (req): Promise<PrDetail> => {
     const { workspaceId } = await getContext(container, req);

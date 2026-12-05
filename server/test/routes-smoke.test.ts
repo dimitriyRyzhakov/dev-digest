@@ -64,4 +64,26 @@ describe('routes (no DB)', () => {
     expect(res.json().error.code).toBe('validation_error');
     await app.close();
   });
+
+  it.each([
+    ['no query', '/pulls/resolve'],
+    ['repo without owner', '/pulls/resolve?repo=payments-api&number=3'],
+    ['path traversal in repo', '/pulls/resolve?repo=..%2Fetc&number=3'],
+    ['non-numeric number', '/pulls/resolve?repo=acme/payments-api&number=abc'],
+    ['zero number', '/pulls/resolve?repo=acme/payments-api&number=0'],
+    ['number above int4', '/pulls/resolve?repo=acme/payments-api&number=2147483648'],
+  ])('GET /pulls/resolve → 422 on a bad query (%s)', async (_label, url) => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('validation_error');
+    await app.close();
+  });
+
+  it('GET /runs/:id → 422 on a non-uuid id', async () => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url: '/runs/not-a-uuid' });
+    expect(res.statusCode).toBe(422);
+    await app.close();
+  });
 });

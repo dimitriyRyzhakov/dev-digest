@@ -22,6 +22,7 @@ import type {
   UnifiedDiff,
   BlameLine,
   GitCommit,
+  GitPathCommit,
   CodeIndex,
   CodeMatch,
   CodeSymbol,
@@ -251,6 +252,8 @@ export interface MockGitOptions {
   syncedHead?: string;
   /** Blob contents `showFile(repo, sha, path)` returns, keyed by path (any sha). */
   filesAtSha?: Record<string, string>;
+  /** Commits `logPaths()` returns (as-is, ignoring ref/paths/limit). */
+  pathLog?: GitPathCommit[];
 }
 
 export class MockGitClient implements GitClient {
@@ -299,6 +302,16 @@ export class MockGitClient implements GitClient {
   async showFile(_repo: RepoRef, sha: string, path: string): Promise<string | null> {
     this.shown.push({ sha, path });
     return this.opts.filesAtSha?.[path] ?? null;
+  }
+  public pathLogCalls: { ref: string; paths: string[]; limit: number }[] = [];
+  async logPaths(
+    _repo: RepoRef,
+    ref: string,
+    paths: string[],
+    limit: number,
+  ): Promise<GitPathCommit[]> {
+    this.pathLogCalls.push({ ref, paths, limit });
+    return this.opts.pathLog ?? [];
   }
 }
 

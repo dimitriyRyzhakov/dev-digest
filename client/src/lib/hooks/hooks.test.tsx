@@ -11,6 +11,8 @@ import { agentKeys, useUpdateAgent } from "./agents";
 import { coreKeys, usePrIdByNumber } from "./core";
 import {
   reviewKeys,
+  usePrBlast,
+  usePrHistory,
   usePrIntent,
   usePrRunsRefresh,
   usePrSmartDiff,
@@ -98,6 +100,51 @@ describe("usePrRunsRefresh", () => {
     expect(reviewKeys.intent("pr1")).toEqual(["pr-intent", "pr1"]);
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["pr-intent", "pr1"]]);
   });
+
+  it("M4: blast() invalidates only the PR's blast key", () => {
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => usePrRunsRefresh("pr1"), { wrapper });
+    result.current.blast();
+    expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["pr-blast", "pr1"]]);
+  });
+});
+
+describe("usePrBlast / usePrHistory (M4)", () => {
+  it("keys on the PR and GETs /pulls/:id/blast", async () => {
+    expect(reviewKeys.blast("pr1")).toEqual(["pr-blast", "pr1"]);
+    const body = { changed_symbols: [], downstream: [], summary: "0 changed symbols, no downstream callers found." };
+    const fetchSpy = mockFetchJson(body);
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => usePrBlast("pr1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(body);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/blast$/);
+    expect(qc.getQueryData(["pr-blast", "pr1"])).toEqual(body);
+  });
+
+  it("keys on the PR and GETs /pulls/:id/history", async () => {
+    expect(reviewKeys.history("pr1")).toEqual(["pr-history", "pr1"]);
+    const body = {
+      history: [
+        { pr_number: 3, title: "Fix", merged_at: "2026-11-01T00:00:00Z", author: "a", files_overlap: ["x.ts"], notes: "" },
+      ],
+    };
+    const fetchSpy = mockFetchJson(body);
+    const { wrapper } = setup();
+    const { result } = renderHook(() => usePrHistory("pr1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(body);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/history$/);
+  });
+
+  it("does not fetch without a prId", () => {
+    const fetchSpy = mockFetchJson({});
+    const { wrapper } = setup();
+    renderHook(() => usePrBlast(null), { wrapper });
+    renderHook(() => usePrHistory(undefined), { wrapper });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe("useRefreshOnRunsSettled", () => {
@@ -106,9 +153,11 @@ describe("useRefreshOnRunsSettled", () => {
     ["pr-runs", "pr1"],
     ["pr-intent", "pr1"],
     ["pr-smart-diff", "pr1"],
+    ["pr-blast", "pr1"],
+    ["pr-history", "pr1"],
   ];
 
-  it("invalidates reviews, runs, intent and smart diff when active runs go 1 → 0", async () => {
+  it("invalidates reviews, runs, intent, smart diff, blast and history when active runs go 1 → 0", async () => {
     const { qc, wrapper } = setup();
     qc.setQueryData(reviewKeys.activeRuns("pr1"), [{ run_id: "r1", agent_id: null, agent_name: null, ran_at: null }]);
     mockFetchJson([{ run_id: "r1", agent_id: null, agent_name: null, ran_at: null }]);

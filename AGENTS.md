@@ -13,13 +13,15 @@ Node ≥22 · pnpm ≥10 · TypeScript 5.x · Zod 3 · Postgres 16 + pgvector (D
 | client/ | Next.js studio | 3000 |
 | reviewer-core/ | pure review engine, no I/O | — |
 | e2e/ | agent-browser flows | — |
+| mcp/ | `devdigest-mcp` stdio MCP server, thin client of the API (npm) | — |
 
 Cross-package code via tsconfig path aliases, not published modules.
 Each package has its own AGENTS.md — package conventions live there, not here.
 Working in `<package>/` → read `<package>/AGENTS.md` first (not every agent loads nested files on its own).
 
 ## Commands
-- Full stack from zero: `./scripts/dev.sh` (flags: --no-seed --no-client --db-only)
+- Full stack from zero: `./scripts/dev.sh` (flags: --no-seed --no-client --db-only --mcp)
+- MCP server deps for `.mcp.json` (`devdigest`): `./scripts/dev.sh --mcp` (npm ci in mcp/ once)
 - Reset DB: `docker compose down -v`, then `./scripts/dev.sh`
 - Per-package commands: that package's AGENTS.md
 

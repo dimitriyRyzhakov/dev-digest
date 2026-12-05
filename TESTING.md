@@ -1,8 +1,9 @@
 # Testing & CI strategy
 
-DevDigest is four independent packages (no workspace), so testing is organised
-as **one suite per package**, each with its own CI workflow, runner, and path
-filter. A package's suite runs only when that package (or a package it depends
+DevDigest is five independent packages (no workspace: `client/`, `server/`,
+`reviewer-core/`, `mcp/`, `e2e/`), so testing is organised as **one suite per
+package**, each with its own runner and, except `mcp/` (no workflow yet), its own
+CI workflow and path filter. A package's suite runs only when that package (or a package it depends
 on at type-check time) changes.
 
 ## Philosophy — typological, not exhaustive
@@ -30,6 +31,7 @@ If a test wouldn't catch a class of regression we care about, we don't write it.
 | server-unit | `server/` | unit (hermetic) | vitest | `server-unit.yml` | no |
 | server-integration | `server/` | integration (real Postgres) | vitest | `server-integration.yml` | **yes** |
 | reviewer-core | `reviewer-core/` | unit (engine) | vitest | `reviewer-core.yml` | no |
+| mcp | `mcp/` | unit + MCP protocol (in-memory) + stdio smoke | vitest | — (no workflow yet) | no |
 | e2e web | `e2e/` | browser e2e (deterministic) | agent-browser + `run.ts` | `e2e-web.yml` | yes (stack) |
 
 ## What each suite covers
@@ -52,6 +54,11 @@ Docker is unavailable.
 **reviewer-core** — the pure engine: `toReview` selection, prompt construction,
 and a `run` with a stubbed model → grounded findings. No DB / GitHub / FS.
 
+**mcp** — the DevDigest MCP server, hermetic: domain + formatters + HTTP
+adapter units, tools over the SDK `Client` + `InMemoryTransport` with a fake
+API (one case per error-catalog row), metadata budget / description lint, and a
+stdio smoke that spawns the `.mcp.json` command against a `node:http` stub.
+
 **e2e web** — see `e2e/README.md`. Deterministic agent-browser flows over the
 main journeys (boot → PR list → PR detail; agents) against a real seeded stack.
 No `chat`, no model key.
@@ -62,6 +69,7 @@ No `chat`, no model key.
 # per package
 cd client        && pnpm test           # + pnpm typecheck
 cd reviewer-core && npm test
+cd mcp           && npm test            # + npm run typecheck, npm run lint:arch
 
 # server — the unit/integration split (see note below)
 cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'   # unit, no Docker

@@ -1,0 +1,33 @@
+{
+  "name": "@devdigest/mcp",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "DevDigest MCP server (stdio). Thin client of the local DevDigest API on loopback; contracts come from ../server/src/vendor/shared via tsconfig path alias.",
+  "bin": {
+    "devdigest-mcp": "src/index.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "inspect": "TSX_TSCONFIG_PATH=tsconfig.json npx @modelcontextprotocol/inspector tsx src/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "lint:arch": "depcruise src --config .dependency-cruiser.cjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "tsx": "4.23.15",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "dependency-cruiser": "17.4.3",
+    "js-tiktoken": "1.0.21",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

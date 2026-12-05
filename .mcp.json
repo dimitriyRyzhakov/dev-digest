@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "devdigest": {
+      "type": "stdio",
+      "command": "mcp/node_modules/.bin/tsx",
+      "args": ["mcp/src/index.ts"],
+      "env": {
+        "TSX_TSCONFIG_PATH": "mcp/tsconfig.json"
+      }
+    }
+  }
+}

@@ -65,13 +65,14 @@ Each module owns its routes (`modules/<name>/routes.ts`). Grouped by domain:
 flowchart TB
   subgraph Repos_PRs["Repos & PRs"]
     repos["repos<br/>/repos"]
-    pulls["pulls<br/>/pulls/:id · /pulls/:id/comments"]
+    pulls["pulls<br/>/pulls/resolve · /pulls/:id · /pulls/:id/comments"]
     polling["polling<br/>/repos/:id/poll"]
   end
   subgraph Review["Review & runs"]
-    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
+    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
     intent["intent (M3)<br/>/pulls/:id/intent"]
     smartDiff["smart-diff (M3)<br/>/pulls/:id/smart-diff"]
+    blast["blast (M4)<br/>/pulls/:id/blast · /pulls/:id/history"]
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/skills"]
@@ -87,6 +88,13 @@ flowchart TB
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+Endpoints added for the local MCP server ([mcp/README.md](../mcp/README.md)); both are workspace-scoped:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/resolve?repo=owner/name&number=N` | `PrRef` (`repo_id`, `pr_id`, `number`, `title`, `head_sha`, `status`); never syncs from GitHub. 404 `repo_not_found` (`details.repo`) or `pr_not_imported` (`details.repo_id`); 422 on a bad query. Served by `PullLookupService` in `modules/pulls/`. |
+| GET | `/runs/:id` | `RunResult` = `{ run: RunSummary, review: ReviewRecord \| null }`; `review` is null while the run is running or failed. 404 outside the workspace. Served by `RunQueryService` in `modules/reviews/`. |
 
 ## Environment
 
@@ -170,6 +178,23 @@ before the first review run.
 | GET | `/pulls/:id/smart-diff` | `SmartDiff`: always five groups (`core`, `tests`, `wiring`, `docs`, `boilerplate`), `finding_lines` per file; 404 outside the workspace |
 
 Rules, data flow and precedence cases: [docs/smart-diff.md](docs/smart-diff.md).
+
+## Blast radius (M4)
+
+`modules/blast/` shows what a PR can break: changed symbols → callers (`file:line`) → endpoints and
+crons. It reads the repo-intel index once through `repoIntel.getBlastRadius`, with no model call
+and no network call. The same route feeds the Overview `BlastCard` and the `get_blast_radius` MCP
+tool.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/:id/blast` | `BlastRadius`: `changed_symbols`, `downstream` (rank order, ≤ 20 callers per symbol), code-built `summary`, optional `degraded` + `reason` (`flag_off` / `index_failed` / `index_partial` / `repo_too_large` / `no_data`); logs `blast: served from index`; 404 outside the workspace |
+| GET | `/pulls/:id/history` | `PrHistory`: up to 5 earlier PRs named in base-branch commit subjects that touched the first 10 changed files, from the local clone's `git log` + GitHub PR metadata; no token, git or GitHub error → `{ history: [] }`, never 5xx; 404 outside the workspace |
+
+Data flow, mapping, degraded reasons and history caps:
+[docs/blast-radius.md](docs/blast-radius.md). Facade rules:
+[src/modules/repo-intel/README.md](src/modules/repo-intel/README.md#getblastradius-m4).
+Spec: [specs/M4-blast-radius.md](specs/M4-blast-radius.md).
 
 ## Review context (non-obvious)
 
