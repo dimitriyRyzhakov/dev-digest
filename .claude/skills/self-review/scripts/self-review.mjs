@@ -25,7 +25,7 @@ const CHECKS = join(OUT_DIR, 'checks.json');
 // `gh pr create|new` only in command position (start, after ; & | ( newline, `$(`, optional env
 // assignments / `command` / `env`), so the phrase inside a heredoc, echo or commit message is ignored.
 const PR_CREATE = /(?:^|[;&|(\n]|\$\()\s*(?:(?:\w+=\S*|command|env|exec)\s+)*gh\s+pr\s+(?:create|new)\b/;
-const PACKAGES = ['client', 'server', 'reviewer-core'];
+const PACKAGES = ['client', 'server', 'reviewer-core', 'mcp'];
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|sh|sql|json|ya?ml)$|(^|\/)(Dockerfile[^/]*|\.env[^/]*)$/;
 const LINT_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
@@ -113,7 +113,7 @@ function classify(path, buf) {
     }
   }
 
-  const backendSrc = /^(server|reviewer-core)\/(src|test)\//.test(path);
+  const backendSrc = /^(server|reviewer-core|mcp)\/(src|test)\//.test(path);
   if (backendSrc && (isTs || path.endsWith('.sql'))) {
     bucket = 'backend';
     skills.add('onion-architecture');
@@ -361,19 +361,32 @@ async function runChecks(scope) {
     if (tests.length) steps.push({ check: 'vitest related', args: ['exec', 'vitest', 'related', '--run', '--passWithNoTests', ...tests] });
     plan.set('reviewer-core', steps);
   }
+  // mcp (npm): its contracts are server/src/vendor/shared source, so a shared change re-typechecks it
+  // too — but only when its optional deps are installed (`./scripts/dev.sh --mcp`).
+  if (changed.has('mcp') || (sharedTouched && existsSync(join(ROOT, 'mcp', 'node_modules')))) {
+    const steps = [
+      { check: 'typecheck', args: ['run', 'typecheck'] },
+      { check: 'lint:arch', args: ['run', 'lint:arch'] },
+    ];
+    const tests = rel('mcp', /\.ts$/);
+    if (tests.length) steps.push({ check: 'vitest related', args: ['exec', '--', 'vitest', 'related', '--run', '--passWithNoTests', ...tests] });
+    plan.set('mcp', steps);
+  }
 
   const results = await Promise.all(
     [...plan].map(async ([pkg, steps]) => {
       const cwd = join(ROOT, pkg);
       if (!existsSync(join(cwd, 'node_modules'))) {
-        return steps.map((s) => ({ package: pkg, check: s.check, ok: null, skipped: true, severity: 'HIGH', output: `${pkg}/node_modules missing — run \`pnpm install\` in ${pkg}/` }));
+        return steps.map((s) => ({ package: pkg, check: s.check, ok: null, skipped: true, severity: 'HIGH', output: pkg === 'mcp' ? 'mcp/node_modules missing — run `./scripts/dev.sh --mcp` (npm ci in mcp/)' : `${pkg}/node_modules missing — run \`pnpm install\` in ${pkg}/` }));
       }
       const res = [];
       const scripts = readJson(join(cwd, 'package.json'))?.scripts ?? {};
+      const runner = pkg === 'mcp' ? 'npm' : 'pnpm';
       for (const s of steps) {
+        const script = s.args[0] === 'run' ? s.args[1] : s.args[0];
         const missing =
-          s.args[0] !== 'exec' && !scripts[s.args[0]]
-            ? `script "${s.args[0]}" not defined in ${pkg}/package.json`
+          s.args[0] !== 'exec' && !scripts[script]
+            ? `script "${script}" not defined in ${pkg}/package.json`
             : s.args[1] === 'eslint' && !readdirSync(cwd).some((f) => /^eslint\.config\.(js|mjs|cjs|ts)$/.test(f))
               ? `no eslint.config.* in ${pkg}/`
               : null;
@@ -382,8 +395,8 @@ async function runChecks(scope) {
           continue;
         }
         const started = Date.now();
-        const { code, output } = await run('pnpm', s.args, cwd);
-        res.push({ package: pkg, check: s.check, command: `pnpm ${s.args.join(' ')}`, ok: code === 0, skipped: false, severity: code === 0 ? null : 'CRITICAL', ms: Date.now() - started, output: tail(output) });
+        const { code, output } = await run(runner, s.args, cwd);
+        res.push({ package: pkg, check: s.check, command: `${runner} ${s.args.join(' ')}`, ok: code === 0, skipped: false, severity: code === 0 ? null : 'CRITICAL', ms: Date.now() - started, output: tail(output) });
       }
       return res;
     }),

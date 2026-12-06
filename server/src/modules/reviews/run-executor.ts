@@ -13,7 +13,17 @@ import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './reposit
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
-import type { IntentPullInput, IntentRepoInput, PrIntentResolver, ResolvedPrIntent } from './ports.js';
+import type {
+  IntentPullInput,
+  IntentRepoInput,
+  PrIntentResolver,
+  ProjectContextResolver,
+  ProjectContextRunInput,
+  ResolvedPrIntent,
+} from './ports.js';
+
+/** What a run resolved for its Project context block (M5), kept for every trace path. */
+type RunProjectContext = Awaited<ReturnType<ProjectContextResolver['resolveForRun']>>;
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -53,6 +63,7 @@ export class ReviewRunExecutor {
     private repo: ReviewRepository,
     private agents: Container['agentsRepo'],
     private intent: PrIntentResolver,
+    private projectContext: ProjectContextResolver,
   ) {}
 
   /**
@@ -195,6 +206,9 @@ export class ReviewRunExecutor {
     // intent events (resolveIntent) are already in this run's buffer, so the
     // persisted trace below (built from the buffer) includes them too.
     const runLog = parentLog.forRun(runId, { agent: agent.name });
+    // M5 — set once the docs are resolved, so a failed / cancelled run's trace
+    // keeps its Project context entries too (AC-30).
+    let projectContext: RunProjectContext | null = null;
 
     runLog.info(`Starting review with agent "${agent.name}" (${agent.provider}/${agent.model})`);
 
@@ -233,6 +247,21 @@ export class ReviewRunExecutor {
       // link order. Rendered into the system message by the engine.
       const skills = await this.resolveSkills(agent.id, runLog);
 
+      // M5 — attached project docs (agent's, then each sent skill's), read
+      // from the tip of the PR's base branch. Independent of the repo-intel
+      // toggle (AC-18). Nothing attached → no section, prompt unchanged (AC-24).
+      projectContext = await this.resolveProjectContext(
+        {
+          agentId: agent.id,
+          agentName: agent.name,
+          repo: { id: repo.id, owner: repo.owner, name: repo.name, clonePath: repo.clonePath },
+          base: pull.base,
+          sentSkills: skills.blocks.map((b) => ({ id: b.skill_id, name: b.name })),
+          rawDiff: diff.raw,
+        },
+        runLog,
+      );
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -257,6 +286,7 @@ export class ReviewRunExecutor {
         // the pre-step failed → prompt identical to the pre-M3 one.
         ...(intent ? { intent: this.intent.toPromptIntent(intent) } : {}),
         ...(skills.prompt.length > 0 ? { skills: skills.prompt } : {}),
+        ...(projectContext.docs.length > 0 ? { specs: projectContext.docs } : {}),
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
         onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
@@ -339,6 +369,9 @@ export class ReviewRunExecutor {
         // Spec/plan files the intent pre-step read (M3).
         specs_read: intent ? intent.sources.filter((s) => s.kind === 'spec').map((s) => s.ref) : [],
         intent: intent ? this.intent.toTraceSnapshot(intent) : null,
+        // M5 — attached docs, sent or skipped, in send order.
+        project_context: projectContext.entries,
+        project_context_unavailable: projectContext.unavailable,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -367,10 +400,29 @@ export class ReviewRunExecutor {
         })
         .catch(() => undefined);
       await this.repo
-        .saveRunTrace(runId, this.traceFromBuffer(runId, pull, agent, '0/0 passed', Date.now() - start))
+        .saveRunTrace(
+          runId,
+          this.traceFromBuffer(runId, pull, agent, '0/0 passed', Date.now() - start, projectContext),
+        )
         .catch(() => undefined);
       this.container.runBus.complete(runId);
       throw err;
+    }
+  }
+
+  /**
+   * M5 — the run's attached project docs. Any error (DB, git) is logged and
+   * swallowed: the review runs without a Project context block.
+   */
+  private async resolveProjectContext(
+    input: ProjectContextRunInput,
+    runLog: RunLogger,
+  ): Promise<RunProjectContext> {
+    try {
+      return await this.projectContext.resolveForRun(input, runLog);
+    } catch (err) {
+      runLog.error(`Project context failed — continuing without attached docs: ${(err as Error).message}`);
+      return { docs: [], entries: [], unavailable: null };
     }
   }
 
@@ -505,6 +557,7 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     grounding: string,
     durationMs = 0,
+    projectContext: RunProjectContext | null = null,
   ): RunTrace {
     return {
       config: {
@@ -522,6 +575,12 @@ export class ReviewRunExecutor {
       memory_pulled: [],
       specs_read: [],
       intent: null,
+      ...(projectContext
+        ? {
+            project_context: projectContext.entries,
+            project_context_unavailable: projectContext.unavailable,
+          }
+        : {}),
       log: this.container.runBus.buffer(runId).map((e) => ({ t: e.t, kind: e.kind, msg: e.msg })),
     };
   }

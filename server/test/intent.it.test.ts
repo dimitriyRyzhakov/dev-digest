@@ -345,7 +345,13 @@ d('M3 intent layer (Testcontainers pg)', () => {
       loadDiff: () => git.diff(),
     });
     const repo = new ReviewRepository(pg.handle.db);
-    const executor = new ReviewRunExecutor(container, repo, container.agentsRepo, intentService);
+    const executor = new ReviewRunExecutor(
+      container,
+      repo,
+      container.agentsRepo,
+      intentService,
+      container.projectContextService,
+    );
 
     const pull = (await repo.getPull(workspaceId, pr.id))!;
     const repoRow = (await repo.getRepo(pull.repoId))!;

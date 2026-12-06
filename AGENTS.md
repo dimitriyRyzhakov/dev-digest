@@ -28,21 +28,39 @@ Working in `<package>/` → read `<package>/AGENTS.md` first (not every agent lo
 ## Per-package doc layout
 - `README.md` — what the package is + diagrams
 - `docs/` — how it works (durable deep-dives)
-- `specs/` — feature specs for milestones (exception: `e2e/specs/` = test flows)
+- `specs/` — feature specs for milestones (exception: `e2e/specs/` = test flows).
+  A feature spanning several modules → ONE spec in the root `specs/` (see `specs/README.md`)
 - `INSIGHTS.md` — lessons learned (7 fixed sections); append via the `engineering-insights` skill.
   Cross-cutting lessons → root `./INSIGHTS.md`
 
 ## Read when…
-- Starting a milestone feature → README.md#roadmap, then `<package>/specs/`
+- Starting a milestone feature → README.md#roadmap, then `specs/` (cross-module) and `<package>/specs/`
 - Touching tests or CI → TESTING.md
 - Writing/editing a reviewer agent prompt → docs/agent-prompts/README.md
-- Feature / multi-file change → `planner` agent (read-only, `.claude/agents/planner.md`) → save its plan to
-  `.claude/work/<slug>/plan.md` → after user approval `implementer` agent with that path → `test-writer` →
-  `architecture-reviewer` ∥ security review → `plan-verifier` → `doc-writer` → `self-review`
-  (catalog + permissions: `.claude/agents/README.md`)
-- Plan has `## Slices` → one `implementer` per slice in parallel with `Slice: <name>` + `Verify: scoped`,
-  then ONE `integration-checker` run for the package-wide checks; failures go back to the owning slice
+- Feature / multi-file change → an approved spec first (`specs/` or `<pkg>/specs/{M<n>|X}-*.md`, format:
+  `spec-format` skill; the planner never drafts one). Figma designs → export the frames as PNG to
+  `.claude/work/<slug>/designs/` first (the agent has no Figma tools). No approved spec →
+  `spec-creator` agent (`.claude/agents/spec-creator.md`): it returns
+  `Status: NEEDS_ANSWERS` with questions / proposals → ask the user them (AskUserQuestion), resume the SAME
+  agent with the answers (SendMessage), repeat until `DRAFTED` → show the draft; on the user's explicit yes
+  set `Status: approved` yourself (the agent never can) → `implementation-planner` agent (read-only, `.claude/agents/implementation-planner.md`)
+  with the spec path → save its plan to `.claude/work/<slug>/plan.md` (spec-creator and the planner are
+  run by hand, never by `/sdd`)
+- Approved plan → `/sdd <slug> [notes] [designs: …]`: implementer → architecture-reviewer ∥
+  security-reviewer → fix loop → test-writer → fix loop → UI smoke → plan-verifier → doc-writer →
+  self-review, with the ledger `.claude/work/<slug>/state.md`. Stages, prompts, fix loop and stop rules:
+  `.claude/skills/sdd/SKILL.md` (any agent can follow it by hand); catalog / permissions:
+  `.claude/agents/README.md`. A new chat on a feature starts by reading its `state.md`
+- Plan `Status: NEEDS_ANSWERS` → ask the user its `## Clarifying questions` (AskUserQuestion), resume the
+  SAME planner with the answers + today's date (SendMessage; it records them in `## Decisions`); never
+  answer them yourself. Plan `## Research needed` items → `researcher` agent, then resume the planner
+  with its report
+- Plan header `Mode: ASK_USER (recommend: …)` → before any implementer, ask the user with AskUserQuestion
+  "single agent or multi-agent?" (recommended option first, from `## Execution mode`), then replace it
+  with `Mode: single` or `Mode: multi` in plan.md
 - Documenting a finished feature → `doc-writer` agent (writes only READMEs and `<pkg>/docs/`)
+- After a multi-agent workflow run (`/sdd`, spec / planner rounds) → `/workflow-retro [<slug>]` (user-invoked):
+  tokens per agent, launch order, guard blocks, duplicates, misses → `.claude/work/<slug>/retro.md` + proposals
 
 ## Session protocol (engineering-insights skill: `.claude/skills/engineering-insights/SKILL.md`) — MANDATORY
 - Start of EVERY user request, before any code reading, planning or answer: read the

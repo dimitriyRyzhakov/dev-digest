@@ -73,6 +73,25 @@ The Files changed tab groups files by role (core, tests, wiring, docs, boilerpla
 `GET /pulls/:id/smart-diff` (`usePrSmartDiff`), with a Smart/Original toggle, and shows the latest
 review findings inline. Details: [docs/smart-diff-files-changed.md](docs/smart-diff-files-changed.md).
 
+## Project context (M5)
+
+- **Page.** `/repos/:repoId/context` (sidebar item "Project Context", `src/vendor/ui/nav.ts`) lists the
+  repo's scanned docs with a preview, "used by" counts and Refresh. Code:
+  `src/app/repos/[repoId]/context/_components/ProjectContextView/`.
+- **Context tabs.** `/agents/:id?tab=context` and the skill detail view have a Context tab built on the shared
+  `src/components/project-docs-picker/` (tick, reorder by drag or up/down buttons, token totals, "via
+  <skill>" rows). Without an active repo the tab asks for one; for a repo with no clone it offers the clone
+  action (`NotClonedState`).
+- **Preview.** `src/components/doc-markdown/` renders doc text as Markdown with raw HTML shown as text and
+  images as text links; nothing remote loads.
+- **Trace drawer.** A "Project context" row lists each doc as sent or skipped (tokens, truncated mark,
+  skip reason); old traces show "none".
+- **Data.** `src/lib/hooks/project-context.ts` (`projectContextKeys`, `useProjectDocs`,
+  `useRefreshProjectDocs`, `useAgentContext`, `useSkillContext`, save mutations). It replaces the old
+  `useContextFiles` / `useReindexContext` hooks.
+
+Server side: [../server/docs/project-context.md](../server/docs/project-context.md).
+
 ## Blast radius on Overview (M4)
 
 `OverviewTab` renders, top to bottom:

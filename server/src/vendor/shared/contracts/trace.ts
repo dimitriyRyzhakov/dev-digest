@@ -6,6 +6,7 @@ import {
   IntentSource,
   IntentUnresolvedRef,
 } from './brief.js';
+import { ProjectContextEntry, ProjectContextUnavailable } from './project-context.js';
 
 /**
  * Run trace. The ENTIRE trace of one run is persisted as a SINGLE
@@ -128,6 +129,10 @@ export const RunTrace = z.object({
   specs_read: z.array(z.string()),
   /** PR intent used by this run (M3); nullish so pre-M3 traces still parse. */
   intent: IntentTraceSnapshot.nullish(),
+  /** Attached project docs, sent or skipped, in send order (M5); nullish so older traces parse. */
+  project_context: z.array(ProjectContextEntry).nullish(),
+  /** Why no project context block was built (M5); nullish when available or pre-M5. */
+  project_context_unavailable: ProjectContextUnavailable.nullish(),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

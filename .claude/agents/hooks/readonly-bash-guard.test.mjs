@@ -21,7 +21,7 @@ const ALLOW = [
   ['git ls-files --others --exclude-standard', ''],
   ['git rev-parse --show-toplevel', ''],
   ['cat server/.env.example', ''],
-  ['head -n 40 .claude/agents/planner.md', ''],
+  ['head -n 40 .claude/agents/implementation-planner.md', ''],
   ['cd server && pnpm lint:arch', ''],
   ['cd server && pnpm typecheck', ''],
   ['pnpm run typecheck', 'client'],
@@ -49,6 +49,13 @@ const ALLOW = [
   ['git diff origin/main...HEAD --stat', ''],
   ['cd server && pnpm test --reporter=verbose', ''],
   ['cd server && pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err', ''],
+  // mcp/ is an npm package: typecheck, test, lint:arch
+  ['cd mcp && npm run typecheck', ''],
+  ['cd mcp && npm test', ''],
+  ['cd mcp && npm test -- test/args.test.ts', ''],
+  ['cd mcp && npm run lint:arch', ''],
+  ['cd mcp && npm run typecheck --silent', ''],
+  ['cd reviewer-core && npm run --silent typecheck', ''],
 ];
 
 const BLOCK = [
@@ -78,6 +85,15 @@ const BLOCK = [
   ['npm test', ''],
   ['cd reviewer-core && pnpm typecheck', ''],
   ['cd reviewer-core && npm install', ''],
+  ['cd reviewer-core && npm run lint:arch', ''],
+  ['cd mcp && npm install', ''],
+  ['cd mcp && npm ci', ''],
+  ['cd mcp && npm run inspect', ''],
+  ['cd mcp && npm run start', ''],
+  ['cd mcp && npm run lint:arch -- --output-to x', ''],
+  ['cd mcp && npm test -- --outputFile=/tmp/x', ''],
+  ['cd mcp && pnpm typecheck', ''],
+  ['cd mcp && npm run lint:arch --silent -- --output-to x', ''],
   ['pnpm build', 'client'],
   ['pnpm --filter server typecheck', ''],
   ['pnpm -C server typecheck', ''],
@@ -200,7 +216,7 @@ test('Read / Grep paths: secrets blocked, normal files allowed', () => {
     '~/.DEVDIGEST/secrets.json', '/Users/x/.DevDigest/secrets.json', join(homedir(), '.DevDigest'), 'server/.ENV', '.Env.local']) {
     assert.ok(checkReadPath(p), p);
   }
-  for (const p of ['server/.env.example', 'server/.ENV.EXAMPLE', 'server/src/app.ts', '.claude/agents/planner.md', undefined]) {
+  for (const p of ['server/.env.example', 'server/.ENV.EXAMPLE', 'server/src/app.ts', '.claude/agents/implementation-planner.md', undefined]) {
     assert.equal(checkReadPath(p), null, String(p));
   }
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { LLMProvider, StructuredResult } from '@devdigest/shared';
 import { MockLLMProvider, MockGitClient } from '../../server/src/adapters/mocks.js';
-import { reviewPullRequest } from '../src/index.js';
+import { reviewPullRequest, renderProjectContextBlock } from '../src/index.js';
 
 /**
  * Engine-level test for reviewPullRequest (the core lifted out of the server's
@@ -169,6 +169,47 @@ describe('reviewPullRequest (engine)', () => {
     expect(users).toHaveLength(2);
     expect(users.every((u) => u.includes('<untrusted source="pr-intent">'))).toBe(true);
     expect(outcome.assembly.intent).toContain('Summary: Fixes a race in the limiter.');
+  });
+
+  it('M5: sends the same Project context section in every map-reduce chunk and records it (AC-28, AC-29)', async () => {
+    const calls: { system: string; user: string }[] = [];
+    const llm = new MockLLMProvider('openai', { structured: { ...fixture, findings: [] } });
+    const original = llm.completeStructured.bind(llm);
+    llm.completeStructured = async (req) => {
+      calls.push({ system: req.messages[0]!.content, user: req.messages[1]!.content });
+      return original(req);
+    };
+    const diff = await new MockGitClient({
+      diff:
+        'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,1 +1,2 @@\n a\n+b\n' +
+        'diff --git a/b.ts b/b.ts\n--- a/b.ts\n+++ b/b.ts\n@@ -1,1 +1,2 @@\n a\n+c\n',
+    }).diff();
+    const specs = [
+      { path: 'docs/architecture.md', text: 'api/ never imports db/.' },
+      { path: 'INSIGHTS.md', text: 'Lesson.' },
+    ];
+    const outcome = await reviewPullRequest({
+      systemPrompt: 's',
+      model: 'm',
+      diff,
+      llm,
+      strategy: 'map-reduce',
+      specs,
+    });
+    const section = renderProjectContextBlock(specs)!;
+    expect(outcome.mode).toBe('map-reduce');
+    expect(calls).toHaveLength(2);
+    expect(calls.every((c) => c.user.includes(section))).toBe(true);
+    expect(calls.every((c) => c.system.includes('Attached project docs'))).toBe(true);
+    expect(outcome.assembly.specs).toBe(section);
+  });
+
+  it('M5: without docs the assembly has specs = null', async () => {
+    const llm = new MockLLMProvider('openai', { structured: fixture });
+    const diff = await new MockGitClient().diff();
+    const outcome = await reviewPullRequest({ systemPrompt: 's', model: 'm', diff, llm });
+    expect(outcome.assembly.specs).toBeNull();
+    expect(outcome.assembly.user).not.toContain('## Project context');
   });
 
   it('M3: without intent the assembly has intent = null', async () => {

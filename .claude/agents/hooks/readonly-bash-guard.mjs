@@ -227,16 +227,23 @@ function checkPnpm(args, dir) {
   return `pnpm ${args.join(' ')} is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).`;
 }
 
+// npm packages: reviewer-core (typecheck, test) and mcp (typecheck, test, lint:arch = depcruise
+// with the package's own config). server and client use pnpm.
+const NPM_PACKAGES = new Set(['reviewer-core', 'mcp']);
+
 function checkNpm(args, dir) {
   const pkg = pkgOf(dir);
-  if (pkg !== 'reviewer-core') return `npm runs only in reviewer-core/ (cwd: ${pkg}); server and client use pnpm.`;
+  if (!NPM_PACKAGES.has(pkg)) return `npm runs only in reviewer-core/ or mcp/ (cwd: ${pkg}); server and client use pnpm.`;
   const sep2 = args.indexOf('--');
-  const head = sep2 === -1 ? args : args.slice(0, sep2);
+  // `--silent` / `-s` only quiets npm's own banner; it changes nothing the script does.
+  const head = (sep2 === -1 ? args : args.slice(0, sep2)).filter((a) => a !== '--silent' && a !== '-s');
   const tail = sep2 === -1 ? [] : args.slice(sep2 + 1);
   const cmd = head.join(' ');
   if (cmd === 'run typecheck' && tail.length === 0) return null;
+  if (cmd === 'run lint:arch' && tail.length === 0 && pkg === 'mcp') return null;
   if (cmd === 'test' || cmd === 'run test') return testScriptArgsReason(tail);
-  return `npm ${args.join(' ')} is not on the read-only allowlist (run typecheck, test).`;
+  const allowed = pkg === 'mcp' ? 'run typecheck, run lint:arch, test' : 'run typecheck, test';
+  return `npm ${args.join(' ')} is not on the read-only allowlist (${allowed}).`;
 }
 
 function checkNode(args, dir) {

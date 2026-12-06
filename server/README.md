@@ -196,6 +196,25 @@ Data flow, mapping, degraded reasons and history caps:
 [src/modules/repo-intel/README.md](src/modules/repo-intel/README.md#getblastradius-m4).
 Spec: [specs/M4-blast-radius.md](specs/M4-blast-radius.md).
 
+## Project context (M5)
+
+`modules/project-context/` scans a repo's tracked `*.md` files, lets you attach them to agents and
+skills per repo (ordered), and a review run sends the attached docs, read from the PR's base branch, as
+one untrusted `## Project context` block. No model call is added.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/repos/:id/context` | `ProjectDocList` from the stored scan (`state`: `ok` / `not_cloned` / `never_scanned`), ≤ 500 docs, `total_found`, `used_by` counts |
+| POST | `/repos/:id/context/refresh` | sync the clone to the default branch, rescan; a sync failure keeps the old scan |
+| GET | `/repos/:id/context/doc?path=` | `ProjectDocPreview`; 404 for a path not in the scan, 422 over 64 KB or binary |
+| GET · PUT | `/agents/:id/context` | `?repo_id=` on GET; PUT body `{ repo_id, paths[] }`; versions unchanged |
+| GET · PUT | `/skills/:id/context` | same |
+
+Tables: `project_doc_scans`, `agent_doc_attachments`, `skill_doc_attachments`. The run trace gets
+`project_context` entries and `project_context_unavailable`. Details (scan, limits, run flow, prompt):
+[docs/project-context.md](docs/project-context.md). Spec:
+[../specs/M5-2026-12-06-2-project-context.md](../specs/M5-2026-12-06-2-project-context.md).
+
 ## Review context (non-obvious)
 
 What the reviewer actually sends to the model is assembled in

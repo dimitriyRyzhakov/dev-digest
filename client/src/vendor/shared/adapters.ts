@@ -208,6 +208,14 @@ export interface GitPathCommit extends GitCommit {
   files: string[];
 }
 
+/**
+ * Result of `GitClient.readBlob`: the UTF-8 text, or why it was not read.
+ * `binary` = a NUL byte or invalid UTF-8; `too_large` = over `maxBytes`.
+ */
+export type GitBlobRead =
+  | { kind: 'ok'; text: string }
+  | { kind: 'not_found' | 'binary' | 'too_large' };
+
 export interface GitClient {
   clone(repo: RepoRef, url: string, opts?: CloneOptions): Promise<{ path: string }>;
   fetchPullHead(repo: RepoRef, n: number): Promise<void>;
@@ -246,6 +254,24 @@ export interface GitClient {
    * returns `[]`; never throws.
    */
   logPaths(repo: RepoRef, ref: string, paths: string[], limit: number): Promise<GitPathCommit[]>;
+  /**
+   * Every regular-blob `*.md` path tracked at commit `sha` (`ls-tree -r -z`, so
+   * non-ASCII paths come back unquoted and byte-exact). Symlinks and submodules
+   * are excluded. Any git failure returns `[]`; never throws.
+   */
+  listMarkdownFiles(repo: RepoRef, sha: string): Promise<string[]>;
+  /**
+   * Commit sha at the tip of `branch` (tried as `origin/<branch>`, then
+   * `<branch>`). A ref that is not a plain branch name, or a missing branch,
+   * returns `null`; never throws.
+   */
+  resolveBranch(repo: RepoRef, branch: string): Promise<string | null>;
+  /**
+   * Contained read of a regular blob at commit `sha` (same path rules as
+   * `showFile`). Returns `not_found` on any refusal or missing path, `too_large`
+   * over `maxBytes`, `binary` for a NUL byte or invalid UTF-8; never throws.
+   */
+  readBlob(repo: RepoRef, sha: string, path: string, maxBytes: number): Promise<GitBlobRead>;
   clonePathFor(repo: RepoRef): string;
 }
 

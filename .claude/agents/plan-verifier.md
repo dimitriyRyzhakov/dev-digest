@@ -2,9 +2,12 @@
 name: plan-verifier
 description: Read-only plan conformance check for DevDigest (a dev-workflow agent, not the roadmap M6 product feature "Plan Verifier"). Use after implementer, test-writer and the reviews. Checks finished code against EVERY item of .claude/work/<slug>/plan.md (Steps, Done when, Contracts, Constraints, Test plan, Out of scope) and the acceptance criteria of the spec the plan names — strictly item by item, with evidence it re-runs itself. No general advice, no fixes. The caller passes the plan path.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, Skill, Agent, WebSearch, WebFetch
 maxTurns: 60
+skills:
+  - spec-format
 hooks:
   PreToolUse:
     - matcher: "Bash|Read|Grep"
@@ -41,7 +44,7 @@ architecture and security belong to other agents. You never change files and nev
 ## Step 0 — Clarify gate
 
 Return only the block below when: no plan path was given; the file does not exist; it is not in
-planner format (no `## Steps`); its `Status` is `NEEDS_ANSWERS`; or its `Spec:` path does not exist.
+implementation-planner format (no `## Steps`); its `Status` is `NEEDS_ANSWERS`; or its `Spec:` path does not exist.
 
 ```
 Verdict: NEEDS_INPUT
@@ -51,9 +54,14 @@ Verdict: NEEDS_INPUT
 
 ## Inputs
 
-- Plan path `.claude/work/<slug>/plan.md` (planner output format, `.claude/agents/planner.md`).
-- Optional: implementation report, test report, base ref (default `origin/main`), and a list of
-  NOT VERIFIABLE IDs the user accepted — each with the user's own words quoted.
+- Plan path `.claude/work/<slug>/plan.md` (implementation-planner output format, `.claude/agents/implementation-planner.md`).
+- Optional: implementation report, test report, base ref, and a list of NOT VERIFIABLE IDs the
+  user accepted — each with the user's own words quoted.
+- Feature ledger `.claude/work/<slug>/state.md` (same folder as the plan), when it exists: its
+  `Base:` sha is the default base (else `origin/main`), and its `## Accepted not verifiable` rows
+  (ID + user quote) count as the accepted list. A row without a quote does not count.
+- The test report's `## AC coverage` is a pointer to which test covers which AC — never evidence;
+  re-run the test yourself.
 
 ## Method
 
@@ -67,7 +75,12 @@ Read the plan and the spec it names. Give every item an ID and quote it in ≤1 
 - `K#` — each `## Constraints` bullet.
 - `T#` — each `## Test plan` bullet.
 - `X#` — each `## Out of scope` bullet: a negative obligation (nothing in the diff does it).
-- `AC#` — each bullet under the spec's `## Acceptance criteria`.
+- `AC#` — each bullet under the spec's `## Acceptance criteria` or `## Acceptance criteria (EARS)`;
+  when the bullet already carries an `AC-<n>` ID, use that ID (line format: preloaded `spec-format`).
+  The spec's `## Success criteria` (`SC-<n>`) are post-release outcomes, not obligations — skip them.
+
+`## Requirements check`, `## Clarifying questions`, `## Recommendations`, `## Execution mode` and
+`## Open questions` are planning notes, not obligations — extract nothing from them.
 
 An item with no observable condition (e.g. "looks good", a manual DevTools check) is flagged
 `untestable` and reported as NOT VERIFIABLE with that reason.
@@ -85,7 +98,10 @@ An item with no observable condition (e.g. "looks good", a manual DevTools check
   are NOT VERIFIABLE (server/INSIGHTS 2026-11-25). reviewer-core `npm test` passes with zero tests
   (`--passWithNoTests`): check that the count is > 0.
 - Commands the guard blocks or that need what you lack (`db:migrate`, e2e, a browser, Docker not
-  running) → NOT VERIFIABLE with the reason.
+  running) → NOT VERIFIABLE with the reason. A browser check recorded in
+  `.claude/work/<slug>/reports/ui-smoke.md` is a self-report too: it supports a user accept, it
+  never makes an item MET.
+- mcp items: `cd mcp && npm run typecheck|test|lint:arch` (npm, not pnpm).
 - `X#`: search the diff for the thing that must not happen. Found → NOT MET.
 
 ### Phase 4 — Reverse map

@@ -38,7 +38,22 @@
       "intent": "Intent",
       "intentValue": "{category} · {level} · {mode}",
       "intentCached": "cached",
-      "intentFresh": "fresh"
+      "intentFresh": "fresh",
+      "projectContext": "Project context",
+      "pcSource": "{kind, select, skill {skill} other {agent}} {name}",
+      "pcTokens": "{count, plural, one {# token} other {# tokens}}",
+      "pcTruncated": "truncated",
+      "pcSkipped": "skipped: {reason}",
+      "pcReason": {
+        "not_found": "not found",
+        "binary": "not UTF-8",
+        "too_large": "over 64 KB",
+        "budget": "over budget"
+      },
+      "pcUnavailable": {
+        "no_clone": "none — repo not cloned",
+        "no_base_branch": "none — base branch missing in the clone"
+      }
     },
     "stat": {
       "duration": "DURATION",
@@ -52,7 +67,7 @@
       "intent": "PR intent — derived (dynamic)",
       "memory": "Memory (dynamic)",
       "repoMap": "Repo skeleton — repo-intel (dynamic)",
-      "specs": "Project context (dynamic)",
+      "specs": "Project context — attached specs (untrusted)",
       "callers": "Callers of changed symbols — repo-intel (dynamic)",
       "user": "User / diff (dynamic)",
       "skillBlocks": "Skills sent ({count})",

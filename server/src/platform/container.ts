@@ -50,6 +50,8 @@ import { BlastService } from '../modules/blast/service.js';
 import { PullLookupRepository } from '../modules/pulls/repository.js';
 import { PullLookupService } from '../modules/pulls/service.js';
 import { RunQueryService } from '../modules/reviews/run-query.service.js';
+import { ProjectContextRepository } from '../modules/project-context/repository.js';
+import { ProjectContextService } from '../modules/project-context/service.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
@@ -109,6 +111,7 @@ export class Container {
   private _priceBook?: PriceBook;
   private _pullLookupService?: PullLookupService;
   private _runQueryService?: RunQueryService;
+  private _projectContextService?: ProjectContextService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -236,6 +239,35 @@ export class Container {
   /** Single-run read (`GET /runs/:id`): run status + its review. */
   get runQueryService(): RunQueryService {
     return (this._runQueryService ??= new RunQueryService({ runs: this.reviewRepo }));
+  }
+
+  /**
+   * Project context (M5): repo doc scan, per-repo agent / skill doc
+   * attachments, and the docs a review run sends. Tokens use the same
+   * tokenizer as the trace's skill blocks.
+   */
+  get projectContextService(): ProjectContextService {
+    if (!this._projectContextService) {
+      const store = new ProjectContextRepository(this.db);
+      this._projectContextService = new ProjectContextService({
+        scans: store,
+        attachments: store,
+        git: {
+          sync: (repo, branch) => this.git.sync(repo, branch),
+          listMarkdownFiles: (repo, sha) => this.git.listMarkdownFiles(repo, sha),
+          resolveBranch: (repo, branch) => this.git.resolveBranch(repo, branch),
+          readBlob: (repo, sha, path, maxBytes) => this.git.readBlob(repo, sha, path, maxBytes),
+        },
+        tokens: { count: (text) => this.tokenizer.count(text) },
+        skills: {
+          sentSkills: async (agentId) =>
+            (await this.agentsRepo.linkedSkills(agentId))
+              .filter((l) => l.enabled && l.skill.enabled)
+              .map((l) => ({ id: l.skill.id, name: l.skill.name })),
+        },
+      });
+    }
+    return this._projectContextService;
   }
 
   /** Token counter (js-tiktoken) for the repo-map budget search. */

@@ -20,7 +20,8 @@ written as `$SR` below). It owns scope, fingerprint, repo rules, i18n and checks
    `i18n`. `--base <ref>` only if the user names another target branch. Zero files → say "nothing to review", stop, write no report.
 3. **Checks.** Start `$SR checks` in the background (it can take minutes). It runs only for packages in the diff:
    client `typecheck` / `eslint` / `vitest related`; server `typecheck` / `lint:arch` / unit `vitest related`;
-   reviewer-core `typecheck` / `vitest related`; writes `.claude/self-review/checks.json`.
+   reviewer-core `typecheck` / `vitest related`; mcp (npm) `typecheck` / `lint:arch` / `vitest related`;
+   writes `.claude/self-review/checks.json`.
    NEVER run `pnpm lint:arch:baseline` — it would hide the violation.
 4. **Skill review** — while checks run. Groups: **UI** (`bucket: ui`), **Backend** (`bucket: backend`),
    **Security** (every file whose `skills` has `security`). Empty group → skip it.

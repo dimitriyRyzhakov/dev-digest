@@ -15,6 +15,7 @@ import { ToolCallRow } from "../ToolCallRow";
 import { PromptBlock } from "../PromptBlock";
 import { FindingsSection } from "../FindingsSection";
 import { SkillBlocks } from "../SkillBlocks";
+import { ProjectContextRow } from "../ProjectContextRow";
 import { Row, Stat } from "../atoms";
 
 export function TraceBody({ trace, findings }: { trace: RunTrace; findings: FindingRecord[] }) {
@@ -60,6 +61,9 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
                 ))
               )}
             </div>
+          </Row>
+          <Row label={t("trace.config.projectContext")}>
+            <ProjectContextRow trace={trace} />
           </Row>
         </div>
       </TraceSection>

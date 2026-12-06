@@ -44,7 +44,7 @@ const BASH_BLOCK = [
   'sed -i s/a/b/ server/src/db/migrations/0000_init.sql',
   "sed -i '' s/a/b/ .github/workflows/client.yml",
   'cp a server/.env',
-  'mv tmp.md .claude/agents/planner.md',
+  'mv tmp.md .claude/agents/implementation-planner.md',
   'cd server && echo x >> ../.github/workflows/client.yml',
   'printf x | tee -a client/src/vendor/ui/x.ts',
   'touch .claude/x',

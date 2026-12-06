@@ -20,6 +20,8 @@ const ALLOWED = [
   'server/src/modules/repo-intel/README.md',
   'docs/skills/README.md',
   'docs/skills/experiments/README.md',
+  'mcp/README.md',
+  'mcp/docs/tools.md',
 ];
 
 const BLOCKED = [
@@ -32,6 +34,9 @@ const BLOCKED = [
   'server/specs/README.md',
   'server/specs/M3-x.md',
   'e2e/specs/01-x.flow.json',
+  'mcp/specs/M4-get-blast-radius.md',
+  'mcp/INSIGHTS.md',
+  'mcp/src/README.md',
   'docs/skills/test-flakiness.md',
   'docs/agent-prompts/general-reviewer.md',
   'docs/skills/api-versioning-gate/SKILL.md',

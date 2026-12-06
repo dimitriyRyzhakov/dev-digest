@@ -1,0 +1,117 @@
+---
+name: sdd
+description: Runs the DevDigest Spec-Driven Development delivery pipeline for an approved plan (implementer → architecture + security review → fix loop → tests → fix loop → UI smoke → plan-verifier → docs → self-review), keeping state in the feature ledger. User-invoked only.
+disable-model-invocation: true
+argument-hint: <slug | plan path> [notes…] [designs: <paths>] [--from <stage>] [--rounds N]
+---
+
+# /sdd — Spec-Driven Delivery
+
+Runs every stage after an **approved plan**, from the first implementer to a PR-ready branch.
+Not part of it (run them by hand first, see root `AGENTS.md#Read when…`): `spec-creator`,
+`implementation-planner`. Never commits, pushes or opens a PR.
+
+Agent catalog, permissions, ledger template: `.claude/agents/README.md` — read a section only when a
+step below names it.
+
+## Inputs (`$ARGUMENTS`)
+
+- `<slug>` or `.claude/work/<slug>/plan.md` (required). A spec path or nothing → stop:
+  "no plan — run implementation-planner on the approved spec first".
+- Free text (extra requirements, prompts, constraints) → write it once to
+  `.claude/work/<slug>/notes.md` (append with a date if it exists). Never repeat it in agent prompts —
+  pass the path.
+- `designs: <paths>` (PNG / screenshots) → copy into `.claude/work/<slug>/designs/`. No Figma tools:
+  a Figma link → ask the user to export the frames as PNG.
+- `--from <stage>`: `implement | review | tests | smoke | verify | docs | gate`. `--rounds N`: fix
+  rounds per stage before asking (default 2).
+
+## Token rules
+
+- Prompts carry **paths**, never pasted plan / spec / diff / report text. Agents read files themselves.
+- The main session does not read source or diffs. From a report it reads only `Status:` and the
+  blocking IDs; it saves the report once and never echoes it in chat (one status line per stage).
+- One implementer call per fix round, with every blocking ID of every open report.
+- Re-run only the reviewer whose IDs were fixed; architecture-reviewer re-runs in `Recheck:` mode.
+- Resume from the ledger; never redo a stage marked DONE.
+
+## Stage 0 — Preflight
+
+1. Read `./INSIGHTS.md` + `<pkg>/INSIGHTS.md` of every package the plan touches.
+2. Plan `Status: READY` (else stop and show its status). The spec its `Spec:` names has
+   `Status: approved` (else stop). `Mode: ASK_USER (recommend: …)` → AskUserQuestion "single agent or
+   multi-agent?" (recommended first), write `Mode: single | multi` into plan.md.
+3. `.claude/work/<slug>/state.md` exists → read it, resume at `--from` or the first stage not DONE.
+   Otherwise: on `main` → `git switch -c feat/<slug>`; create the ledger (template:
+   `.claude/agents/README.md#Feature ledger`) with `Base: <git rev-parse HEAD>`.
+
+Ledger after EVERY stage: report saved verbatim to `.claude/work/<slug>/reports/<stage>-<n>.md`,
+row added to `## Stages`, fix rounds to `## Fix rounds`.
+
+## Prompt templates
+
+`W` = `.claude/work/<slug>`. Add `Notes: W/notes.md` / `Designs: W/designs/` only when they exist.
+
+| Agent | Prompt |
+|---|---|
+| implementer | `Plan: W/plan.md · Ledger: W/state.md` (+ `Slice: <name> · Verify: scoped` in multi) |
+| implementer (fix) | `Plan: W/plan.md` + one line per report: `Fix: W/reports/<r>.md · <IDs>` |
+| integration-checker | `Base: <sha> · Files: <slice → files from each ## Files>` |
+| architecture-reviewer | `Slug: <slug> · Base: <sha> · Plan: W/plan.md` |
+| security-reviewer | `Slug: <slug> · Base: <sha>` |
+| security-reviewer (recheck) | `Base: <sha> · Recheck: W/reports/security-<n>.md · <IDs> · Files: <fix report ## Files>` |
+| architecture-reviewer (recheck) | `Base: <sha> · Recheck: W/reports/arch-<n>.md · <IDs> · Files: <fix report ## Files>` |
+| test-writer | `Plan: W/plan.md · Base: <sha> · Reports: W/reports/implementer-1.md, <last fix report>` |
+| plan-verifier | `Plan: W/plan.md · Base: <sha> · Ledger: W/state.md` |
+| doc-writer | `Plan: W/plan.md · Spec: <path> · Reports: W/reports/ · Package(s): <pkgs> · Reader: developer` |
+
+## Stages
+
+1. **implement** — `Mode: single`: one implementer. `Mode: multi`: one implementer per slice in
+   parallel (one message), then integration-checker; each failure → SendMessage to the owning slice
+   (counts as a fix round). Slice `## Insights` candidates → append yourself once at the end.
+   `BLOCKED` / `PARTIAL` → stop, show the reason.
+2. **review** — in one message, both in the background: architecture-reviewer and
+   security-reviewer (Sonnet subagents — the diff never enters the main context). Save
+   `arch-<n>.md` / `security-<n>.md`. `Agent type 'security-reviewer' not found` (new session
+   needed) → fall back to the built-in `/security-review` (Skill), number its findings `SEC-1…`. Blocking: arch BLOCKER / MAJOR with `in_diff: true`, SEC
+   CRITICAL / HIGH → **fix loop**.
+   After arch PASS with MINOR findings left → AskUserQuestion "Fix MINOR <IDs>?" (Yes / Skip);
+   Yes → one fix round + recheck, it does not count toward `--rounds`. NIT never.
+3. **tests** — test-writer (after the review fixes, so tests target the final structure).
+   `B<n>` → fix loop; then recheck arch on the fix's files (it touched source).
+   `NEEDS_ANSWERS` → ask the user, resume the same agent (SendMessage).
+4. **smoke** — only if `git diff --name-only <Base>` has `client/` files: open each changed page in
+   the built-in browser on the running stack (or run the matching `e2e/specs/*.flow.json`), compare
+   with `W/designs/`, write `W/reports/ui-smoke.md`.
+5. **verify** — plan-verifier. NOT MET / PARTIAL → fix loop → plan-verifier again.
+   NOT VERIFIABLE → AskUserQuestion per batch (accept / fix), record the user's quote under
+   `## Accepted not verifiable`. PASS → set the spec's `Status: implemented`.
+6. **docs** — doc-writer.
+7. **gate** — `self-review` skill. BLOCK → save CRITICALs as `W/reports/self-review-<n>.md`
+   numbered `SR-1…` → fix loop → self-review again. APPROVE → final summary (stages, rounds,
+   accepted items, MINOR left) and ask: commit + PR / stop. Then end-of-task INSIGHTS.
+
+## Fix loop
+
+```
+round r (≤ --rounds per stage):
+  implementer  Fix: <every report with open blocking IDs> · <IDs>   → reports/fix-<k>.md
+  integration-checker  only if Mode: multi or the fix touched >1 package
+  re-run only what the fixed IDs came from:
+    A<n>  → architecture-reviewer Recheck (IDs + fix ## Files)        → reports/arch-<n+1>.md
+    SEC   → security-reviewer Recheck, only if the fix touched a file it flagged → reports/security-<n+1>.md
+    B<n>  → repro tests are in the fix report (✓ / ✗), arch Recheck on the fix's files
+    PV    → plan-verifier                                            → reports/verify-<n+1>.md
+    SR    → self-review
+  an ID still open or a new blocking ID → next round
+```
+
+Fix report marks an ID ✗ "needs a decision" → do not retry it; ask the user. Rounds exhausted →
+AskUserQuestion: one more round / accept the rest (record in ledger) / stop.
+
+## Stop and ask
+
+Any agent `BLOCKED` or `NEEDS_ANSWERS`, rounds exhausted, NOT VERIFIABLE items, a needed change to
+the spec or plan (never edit them yourself beyond `Mode:` and `Status: implemented`), and the final
+commit / PR decision. Everything else runs without asking.

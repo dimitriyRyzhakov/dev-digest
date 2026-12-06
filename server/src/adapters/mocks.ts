@@ -23,6 +23,7 @@ import type {
   BlameLine,
   GitCommit,
   GitPathCommit,
+  GitBlobRead,
   CodeIndex,
   CodeMatch,
   CodeSymbol,
@@ -254,11 +255,24 @@ export interface MockGitOptions {
   filesAtSha?: Record<string, string>;
   /** Commits `logPaths()` returns (as-is, ignoring ref/paths/limit). */
   pathLog?: GitPathCommit[];
+  /** Paths `listMarkdownFiles()` returns (any sha). */
+  markdownFiles?: string[];
+  /**
+   * `readBlob()` results keyed by path (any sha): a string = UTF-8 text, or a
+   * non-ok kind. Missing path → `not_found`; text over `maxBytes` → `too_large`.
+   */
+  blobs?: Record<string, string | { kind: 'not_found' | 'binary' | 'too_large' }>;
+  /** Branch → sha for `resolveBranch()`; a missing branch → null. */
+  branches?: Record<string, string>;
+  /** When set, `sync()` throws an Error with this message (a failed GitHub fetch). */
+  syncError?: string;
 }
 
 export class MockGitClient implements GitClient {
   public cloned: { repo: RepoRef; url: string }[] = [];
   public syncs: { repo: RepoRef; branch: string }[] = [];
+  /** Set mid-test to make the next `sync()` calls fail (overrides `opts.syncError`). */
+  public syncError?: string;
   private syncedHead?: string;
 
   constructor(private opts: MockGitOptions = {}) {}
@@ -273,6 +287,8 @@ export class MockGitClient implements GitClient {
   async fetchPullHead(): Promise<void> {}
   async sync(repo: RepoRef, branch: string): Promise<{ head: string }> {
     this.syncs.push({ repo, branch });
+    const syncError = this.syncError ?? this.opts.syncError;
+    if (syncError) throw new Error(syncError);
     // After a sync, HEAD advances to syncedHead (or stays at head if unset).
     this.syncedHead = this.opts.syncedHead ?? this.opts.head ?? 'a1b2c3d4';
     return { head: this.syncedHead };
@@ -312,6 +328,23 @@ export class MockGitClient implements GitClient {
   ): Promise<GitPathCommit[]> {
     this.pathLogCalls.push({ ref, paths, limit });
     return this.opts.pathLog ?? [];
+  }
+  async listMarkdownFiles(): Promise<string[]> {
+    return [...(this.opts.markdownFiles ?? [])];
+  }
+  public resolvedBranches: string[] = [];
+  async resolveBranch(_repo: RepoRef, branch: string): Promise<string | null> {
+    this.resolvedBranches.push(branch);
+    return this.opts.branches?.[branch] ?? null;
+  }
+  public blobReads: { sha: string; path: string }[] = [];
+  async readBlob(_repo: RepoRef, sha: string, path: string, maxBytes: number): Promise<GitBlobRead> {
+    this.blobReads.push({ sha, path });
+    const b = this.opts.blobs?.[path];
+    if (b === undefined) return { kind: 'not_found' };
+    if (typeof b !== 'string') return b;
+    if (Buffer.byteLength(b, 'utf8') > maxBytes) return { kind: 'too_large' };
+    return { kind: 'ok', text: b };
   }
 }
 

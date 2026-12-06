@@ -27,6 +27,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 - 2026-11-24 — eslint-plugin-boundaries v5 ships no rule docs in its README and silently passes a mis-set element map → after editing `client/eslint.config.mjs`, prove each rule fires: `printf 'import { AppShell } from "@/components/app-shell";\n' | pnpm exec eslint --stdin --stdin-filename src/lib/probe.ts` must report `boundaries/element-types` (evidence: client/eslint.config.mjs)
 - 2026-11-24 — `pnpm build` prints `Warning: Next.js inferred your workspace root, but it may not be correct` → harmless: repo has one lockfile per package (no workspace) by design; build still exits 0, don't chase it unless output tracing breaks (fix then: `outputFileTracingRoot` in next.config) (evidence: client/next.config.mjs, AGENTS.md#Packages)
 - 2026-11-28 — RTL tests: `@testing-library/user-event` is NOT a client dependency (the react-testing-library skill assumes it) → use `fireEvent.click` from `@testing-library/react`, don't add the package for one test (evidence: client/package.json, client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx)
+- 2026-12-06 — react-markdown 9 without rehype-raw turns block-level raw HTML into a bare text node directly under the wrapper div, so RTL `getByText('<script>…')` finds nothing → assert escaped HTML with `container.textContent` plus `querySelector('script') === null` (evidence: client/src/components/doc-markdown/DocMarkdown.test.tsx)
 
 ## Recurring Errors & Fixes
 <!-- error message → fix -->
