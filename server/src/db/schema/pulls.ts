@@ -26,6 +26,8 @@ export const pullRequests = pgTable(
     body: text('body'),
     openedAt: timestamp('opened_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
+    /** When this row was last refreshed from GitHub by the PR-list sync. */
+    syncedAt: timestamp('synced_at', { withTimezone: true }),
   },
   (t) => ({
     uq: uniqueIndex('pr_repo_number_uq').on(t.repoId, t.number), // idempotent import

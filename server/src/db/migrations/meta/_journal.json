@@ -127,6 +127,13 @@
       "when": 1795850438226,
       "tag": "0017_groovy_ego",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796632351257,
+      "tag": "0018_luxuriant_rawhide_kid",
+      "breakpoints": true
     }
   ]
 }

@@ -45,7 +45,13 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
     if (gh) {
       try {
         const pulls = await gh.listPullRequests({ owner: repo.owner, name: repo.name });
-        await upsertPullRequests(container.db, workspaceId, repo.id, pulls);
+        await upsertPullRequests(
+          container.db,
+          workspaceId,
+          repo.id,
+          pulls,
+          container.config.githubSyncConcurrency,
+        );
       } catch (err) {
         app.log.warn({ err }, 'GitHub PR sync skipped (no token / offline); serving persisted PRs');
       }
