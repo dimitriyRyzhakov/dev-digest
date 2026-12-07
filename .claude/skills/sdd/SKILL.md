@@ -36,6 +36,12 @@ step below names it.
 - Resume from the ledger; never redo a stage marked DONE.
 - Main-session Bash never `cd`s: use `(cd client && …)` subshells or absolute paths — a plain `cd` moves
   the session cwd, and the next agent starts in that package (test-writer came back PARTIAL).
+- **Fresh chat per stage group** (main context is re-read every turn; pr-brief main = 52% of Σ):
+  1) preflight + implement · 2) review + tests · 3) smoke + verify · 4) docs + gate. At the end of a
+  group: ledger updated, one line to the user "next: `/sdd <slug>` in a new chat", stop. The new chat
+  resumes from `state.md` (first stage not DONE). Stay in the same chat only while a fix loop is open.
+- **After the gate the /sdd session ends.** Commit / PR may happen there; anything else (demo PR,
+  video, retro, follow-up features) starts in a new chat.
 
 ## Stage 0 — Preflight
 
@@ -87,9 +93,13 @@ row added to `## Stages`, fix rounds to `## Fix rounds`.
 3. **tests** — test-writer (after the review fixes, so tests target the final structure).
    `B<n>` → fix loop; then recheck arch on the fix's files (it touched source).
    `NEEDS_ANSWERS` → ask the user, resume the same agent (SendMessage).
-4. **smoke** — only if `git diff --name-only <Base>` has `client/` files: open each changed page in
-   the built-in browser on the running stack (or run the matching `e2e/specs/*.flow.json`), write
-   `W/reports/ui-smoke.md`. Compare at the design frame's viewport against `W/designs/*` element by
+4. **smoke** — only if `git diff --name-only <Base>` has `client/` files. Runs in a `general-purpose`
+   subagent (Sonnet) so screenshots never enter the main context: the main session first asks the user
+   about the real generation (below) and the dev stack, then passes `Slug · Designs: W/designs/ ·
+   Pages: <urls> · Real generation: yes|no` and reads back only the `U<n>` list. No browser tools in the
+   subagent → the main session does it itself, with `read_page` / zoomed screenshots at scale ≤0.5.
+   The walk: open each changed page in the built-in browser on the running stack (or run the matching
+   `e2e/specs/*.flow.json`), write `W/reports/ui-smoke.md`. Compare at the design frame's viewport against `W/designs/*` element by
    element — layout, sizes, colours, borders, fonts, and what the design does NOT show — and list every
    difference as `U<n>` (presence of the elements is not enough). LLM-backed page → ask the user, then
    run ONE real generation (fixtures hide what the model really returns). `U<n>` → AskUserQuestion
@@ -104,7 +114,8 @@ row added to `## Stages`, fix rounds to `## Fix rounds`.
 7. **gate** — `self-review` skill. BLOCK → save CRITICALs as `W/reports/self-review-<n>.md`
    numbered `SR-1…` → fix loop → self-review again. APPROVE → final summary (stages, rounds,
    accepted items, MINOR left) and ask: commit + PR / stop. Write end-of-task INSIGHTS BEFORE the
-   gate run (an edit after it makes the report stale and forces another run).
+   gate run (an edit after it makes the report stale and forces another run). Then the session ends
+   (see Token rules); `/workflow-retro` runs in a new chat.
 
 ## Fix loop
 
