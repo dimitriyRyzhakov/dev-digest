@@ -183,19 +183,48 @@ export class ProjectContextService {
    * Nothing attached → no git work and an empty result (AC-24).
    */
   async resolveForRun(input: ProjectContextRunInput, log: ProjectContextLog): Promise<ResolvedProjectContext> {
-    const none: ResolvedProjectContext = { docs: [], entries: [], unavailable: null };
     const sources = await this.runSources(input);
+    return this.resolveSources(sources, input.repo, input.base, input.rawDiff, log);
+  }
+
+  /**
+   * PR Brief (M5) — the docs attached to ANY agent of the repo, deduped by path
+   * (first agent by name wins), read from the tip of the PR's base branch with
+   * the same truncation and block budget as a review run. Nothing attached →
+   * no git work and an empty result.
+   */
+  async resolveRepoDocs(
+    input: { repo: ProjectContextRunInput['repo']; base: string },
+    log: ProjectContextLog,
+  ): Promise<ResolvedProjectContext> {
+    const agents = await this.deps.attachments.agentsWithPaths(input.repo.id);
+    const sources: DocSource[] = agents.map((a) => ({ kind: 'agent', name: a.name, paths: a.paths }));
+    return this.resolveSources(sources, input.repo, input.base, null, log);
+  }
+
+  /**
+   * Read + plan the attached docs of `sources` at the base-branch tip. `rawDiff`
+   * (review runs only) adds a warning per attached doc the PR changes.
+   */
+  private async resolveSources(
+    sources: DocSource[],
+    repo: ProjectContextRunInput['repo'],
+    base: string,
+    rawDiff: string | null,
+    log: ProjectContextLog,
+  ): Promise<ResolvedProjectContext> {
+    const none: ResolvedProjectContext = { docs: [], entries: [], unavailable: null };
     const attached = new Set(sources.flatMap((s) => s.paths));
     if (attached.size === 0) return none;
 
-    if (!input.repo.clonePath) {
+    if (!repo.clonePath) {
       log.info('Project context: the repo has no clone — reviewing without attached docs');
       return { ...none, unavailable: 'no_clone' };
     }
-    const ref = repoRef(input.repo);
-    const sha = await this.deps.git.resolveBranch(ref, input.base);
+    const ref = repoRef(repo);
+    const sha = await this.deps.git.resolveBranch(ref, base);
     if (!sha) {
-      log.info(`Project context: the clone has no base branch "${input.base}" — reviewing without attached docs`);
+      log.info(`Project context: the clone has no base branch "${base}" — reviewing without attached docs`);
       return { ...none, unavailable: 'no_base_branch' };
     }
 
@@ -218,10 +247,12 @@ export class ProjectContextService {
       if (e.status === 'skipped') log.info(`Project context: skipped ${e.path} (${e.skip_reason})`);
       else if (e.truncated) log.info(`Project context: ${e.path} truncated to fit the per-doc limit`);
     }
-    const changed = changedDocPaths(input.rawDiff);
-    for (const path of paths) {
-      if (changed.has(path)) {
-        log.info(`Warning: this PR changes attached doc ${path} — the base-branch version was sent`);
+    if (rawDiff !== null) {
+      const changed = changedDocPaths(rawDiff);
+      for (const path of paths) {
+        if (changed.has(path)) {
+          log.info(`Warning: this PR changes attached doc ${path} — the base-branch version was sent`);
+        }
       }
     }
     log.info(

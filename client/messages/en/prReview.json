@@ -89,7 +89,8 @@
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
     "commentPostFailed": "Couldn't post the comment to GitHub.",
-    "filesChanged": "Files changed"
+    "filesChanged": "Files changed",
+    "fileNotInDiff": "File not in this PR's diff"
   },
   "list": {
     "breadcrumb": "Pull Requests",

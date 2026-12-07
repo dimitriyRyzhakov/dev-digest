@@ -10,7 +10,7 @@ import { SEV_COLOR, SEV_COLOR_FALLBACK } from "@/components/finding-card";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { worstOpenSeverity, type DiffFindingApi } from "../findings";
 import { type Line } from "../helpers";
-import { s, lineRowFor, lineSignFor, findingStripeFor, severityLabelFor } from "../styles";
+import { s, lineRowFor, lineSignFor, findingStripeFor, focusedLineFor, severityLabelFor } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { FindingList } from "../FindingList";
 import { InlineComposer } from "../InlineComposer";
@@ -22,6 +22,7 @@ export function CodeLine({
   commenting,
   findings,
   findingApi,
+  focused = false,
 }: {
   ln: Line;
   path: string;
@@ -30,6 +31,8 @@ export function CodeLine({
   /** Review findings anchored to this line (start line on the RIGHT side). */
   findings?: FindingRecord[];
   findingApi?: DiffFindingApi;
+  /** Deep-link target line (PR Brief → Files changed): accent outline. */
+  focused?: boolean;
 }) {
   const t = useTranslations("shell");
   const tSmart = useTranslations("prReview.smartDiff");
@@ -54,10 +57,15 @@ export function CodeLine({
   return (
     <div
       style={cs.rowWrap}
+      // deep-link target (PR Brief → Files changed at a line): new-side lines only
+      data-new-line={ln.kind !== "del" ? ln.newNo : undefined}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={{ ...lineRowFor(ln.kind), ...findingStripeFor(sevColor) }}>
+      <div
+        style={{ ...lineRowFor(ln.kind), ...findingStripeFor(sevColor), ...focusedLineFor(focused) }}
+        data-focused={focused ? "true" : undefined}
+      >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button

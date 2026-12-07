@@ -34,6 +34,14 @@ import {
 } from './domain.js';
 import type { IntentDeps, IntentLog, IntentPullRef, IntentRepoRef } from './ports.js';
 
+/** A same-repo issue referenced by the PR body, clipped to the intent limits. */
+export interface LinkedIssue {
+  number: number;
+  title: string;
+  body: string;
+  truncated: boolean;
+}
+
 /** The intent a review run uses: the persisted record + whether it came from cache. */
 export type ResolvedIntent = PrIntentRecord & { cached: boolean };
 
@@ -370,6 +378,23 @@ export class IntentService {
         `${res.tokensIn}→${res.tokensOut} tokens`,
     );
     return { ...saved, cached: false };
+  }
+
+  /**
+   * PR Brief (M5) — the same-repo issues the PR body references, with the
+   * intent module's parsing rules and limits (clipped body, ≤ 3 tickets, each
+   * failure isolated). Never throws for a missing token or a failed fetch.
+   */
+  async linkedIssues(
+    repo: IntentRepoRef,
+    pull: { number: number; body: string | null },
+    log: IntentLog,
+  ): Promise<LinkedIssue[]> {
+    // Clip the untrusted body BEFORE any regex (server/INSIGHTS 2026-11-28), then to the parse slice.
+    const raw = (pull.body ?? '').slice(0, INTENT_LIMITS.parseChars);
+    const body = stripHtmlComments(raw).trim().slice(0, INTENT_LIMITS.bodyParseChars);
+    const refs = parseTicketRefs(body, { owner: repo.owner, name: repo.name }, pull.number).refs;
+    return (await this.fetchTickets(repo, refs, log)).resolved;
   }
 
   /** Fetch ≤ 3 same-repo issues in parallel; each failure is isolated. */

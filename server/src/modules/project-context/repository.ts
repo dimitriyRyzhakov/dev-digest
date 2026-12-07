@@ -145,6 +145,22 @@ export class ProjectContextRepository implements DocScanStore, AttachmentStore {
     return out;
   }
 
+  async agentsWithPaths(repoId: string): Promise<Array<AttachmentOwner & { paths: string[] }>> {
+    const rows = await this.db
+      .select({ id: t.agents.id, name: t.agents.name, path: t.agentDocAttachments.path })
+      .from(t.agentDocAttachments)
+      .innerJoin(t.agents, eq(t.agents.id, t.agentDocAttachments.agentId))
+      .where(eq(t.agentDocAttachments.repoId, repoId))
+      .orderBy(asc(t.agents.name), asc(t.agents.id), asc(t.agentDocAttachments.position));
+    const out: Array<AttachmentOwner & { paths: string[] }> = [];
+    for (const r of rows) {
+      const last = out[out.length - 1];
+      if (last && last.id === r.id) last.paths.push(r.path);
+      else out.push({ id: r.id, name: r.name, paths: [r.path] });
+    }
+    return out;
+  }
+
   async saveAgentPaths(agentId: string, repoId: string, paths: string[]): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx

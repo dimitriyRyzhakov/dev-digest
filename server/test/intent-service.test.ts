@@ -522,3 +522,62 @@ describe('IntentService.recalculate', () => {
     await expect(service.recalculate('w', 'nope', new MemoryLog())).rejects.toMatchObject({ statusCode: 404 });
   });
 });
+
+// PR Brief input (spec "Linked issue text": same-repo tickets, same parsing rules and limit as intent).
+describe('IntentService.linkedIssues', () => {
+  it('returns same-repo issues referenced by the body, at most 3, ignoring other-repo refs', async () => {
+    const fetched: number[] = [];
+    class RecordingGitHub extends IssueGitHub {
+      override async getIssue(repo: unknown, n: number): Promise<IssueMeta> {
+        fetched.push(n);
+        return super.getIssue(repo, n);
+      }
+    }
+    const issues: Record<number, IssueMeta> = {};
+    for (const n of [11, 12, 13, 14, 99]) issues[n] = { number: n, title: `Issue ${n}`, body: `Body ${n}`, state: 'open' };
+    const { service, repo } = setup({ github: async () => new RecordingGitHub(issues) });
+    const body = 'Closes #11, #12, #13 and #14. See other/repo#99.';
+    const out = await service.linkedIssues(repo, { number: 482, body }, new MemoryLog());
+    expect(out.map((i) => i.number).sort((a, b) => a - b)).toEqual([11, 12, 13]);
+    expect(fetched).not.toContain(14);
+    expect(fetched).not.toContain(99);
+    expect(out[0]).toMatchObject({ title: expect.stringContaining('Issue'), body: expect.stringContaining('Body') });
+  });
+
+  it('never throws: no GitHub token, a failing fetch or a null body give an empty / partial list', async () => {
+    const noToken = setup({
+      github: async () => {
+        throw new Error('no token');
+      },
+    });
+    await expect(noToken.service.linkedIssues(noToken.repo, { number: 1, body: 'Closes #11' }, new MemoryLog())).resolves.toEqual([]);
+
+    const partial = setup({
+      github: async () => new IssueGitHub({ 11: { number: 11, title: 'Only one', body: 'x', state: 'open' } }),
+    });
+    const out = await partial.service.linkedIssues(partial.repo, { number: 1, body: 'Closes #11 and #12' }, new MemoryLog());
+    expect(out.map((i) => i.number)).toEqual([11]);
+
+    await expect(partial.service.linkedIssues(partial.repo, { number: 1, body: null }, new MemoryLog())).resolves.toEqual([]);
+  });
+
+  it('clips an issue body to the intent ticket limit (untrusted size)', async () => {
+    const { service, repo } = setup({
+      github: async () => new IssueGitHub({ 11: { number: 11, title: 'T', body: 'z'.repeat(200_000), state: 'open' } }),
+    });
+    const [issue] = await service.linkedIssues(repo, { number: 1, body: 'Closes #11' }, new MemoryLog());
+    expect(issue!.body.length).toBeLessThan(200_000);
+    expect(issue!.truncated).toBe(true);
+  });
+
+  it('clips a 65k adversarial body (many unclosed <!--) before any regex (ReDoS guard, SR-3)', async () => {
+    const { service, repo } = setup({
+      github: async () => new IssueGitHub({ 11: { number: 11, title: 'T', body: 'x', state: 'open' } }),
+    });
+    const body = 'Closes #11 ' + '<!--'.repeat(16_384);
+    const t0 = Date.now();
+    const out = await service.linkedIssues(repo, { number: 1, body }, new MemoryLog());
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(out.map((i) => i.number)).toEqual([11]);
+  });
+});

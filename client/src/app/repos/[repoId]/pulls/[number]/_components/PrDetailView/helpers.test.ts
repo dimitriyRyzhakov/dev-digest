@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, ReviewRecord } from "@devdigest/shared";
-import { collectFindings, reviewForRun, withSearchParam } from "./helpers";
+import {
+  collectFindings,
+  diffFocus,
+  openFilePatch,
+  reviewForRun,
+  tabPatch,
+  withSearchParam,
+  withSearchParams,
+} from "./helpers";
 
 const finding = (id: string) => ({ id }) as FindingRecord;
 const review = (run_id: string, ids: string[]) =>
@@ -24,5 +32,23 @@ describe("PrDetailView helpers", () => {
     expect(withSearchParam("tab=overview&trace=r1", "tab", "diff")).toBe("?tab=diff&trace=r1");
     expect(withSearchParam("tab=diff&trace=r1", "trace", null)).toBe("?tab=diff");
     expect(withSearchParam("trace=r1", "trace", null)).toBe("");
+  });
+
+  it("openFilePatch deep-links Files changed (path URL-encoded); tabPatch clears the focus", () => {
+    expect(withSearchParams("tab=overview&trace=r1", openFilePatch("src/a b.ts", 12))).toBe(
+      "?tab=diff&trace=r1&file=src%2Fa+b.ts&line=12",
+    );
+    expect(withSearchParams("tab=overview", openFilePatch("src/a.ts", null))).toBe("?tab=diff&file=src%2Fa.ts");
+    expect(withSearchParams("tab=diff&file=src%2Fa.ts&line=12", tabPatch("overview"))).toBe("?tab=overview");
+  });
+
+  it("diffFocus reads file/line only on the diff tab and drops a bad line", () => {
+    expect(diffFocus("diff", "src/a.ts", "12")).toEqual({ file: "src/a.ts", line: 12 });
+    expect(diffFocus("diff", "src/a.ts", null)).toEqual({ file: "src/a.ts", line: null });
+    expect(diffFocus("diff", "src/a.ts", "-3")).toEqual({ file: "src/a.ts", line: null });
+    expect(diffFocus("diff", "src/a.ts", "0")).toEqual({ file: "src/a.ts", line: null });
+    expect(diffFocus("diff", "src/a.ts", "12abc")).toEqual({ file: "src/a.ts", line: null });
+    expect(diffFocus("overview", "src/a.ts", "12")).toBeNull();
+    expect(diffFocus("diff", null, "12")).toBeNull();
   });
 });

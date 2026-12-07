@@ -56,6 +56,12 @@ class MemStore implements DocScanStore, AttachmentStore {
     }
     return out;
   }
+  async agentsWithPaths(repoId: string) {
+    return [...this.agents.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((a) => ({ ...a, paths: this.agentLists.get(`${a.id}:${repoId}`) ?? [] }))
+      .filter((a) => a.paths.length > 0);
+  }
   async saveAgentPaths(agentId: string, repoId: string, paths: string[]) {
     this.agentLists.set(`${agentId}:${repoId}`, [...paths]);
   }
@@ -225,6 +231,45 @@ describe('ProjectContextService.resolveForRun', () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('docs/a.md');
     expect(warnings[0]).toContain('base-branch version was sent');
+  });
+});
+
+describe('ProjectContextService.resolveRepoDocs (PR Brief)', () => {
+  it('reads the docs of every agent of the repo at the base tip, deduped by path', async () => {
+    const git = new MockGitClient({
+      branches: { main: BASE_SHA },
+      blobs: { 'docs/a.md': '# A\n', 'specs/b.md': '# B\n', 'specs/c.md': '# C\n' },
+    });
+    store.agents.set('a2', { id: 'a2', name: 'Architect' });
+    store.agentLists.set('a1:r1', ['specs/b.md', 'specs/c.md']);
+    store.agentLists.set('a2:r1', ['docs/a.md', 'specs/b.md']);
+    const res = await build(git, store).resolveRepoDocs(
+      { repo: { id: 'r1', owner: 'acme', name: 'app', clonePath: '/clones/acme/app' }, base: 'main' },
+      new Log(),
+    );
+    expect(git.resolvedBranches).toEqual(['main']);
+    expect(git.blobReads.every((r) => r.sha === BASE_SHA)).toBe(true);
+    expect(git.blobReads.map((r) => r.path).sort()).toEqual(['docs/a.md', 'specs/b.md', 'specs/c.md']);
+    expect(res.docs).toEqual([
+      { path: 'docs/a.md', text: '# A\n' },
+      { path: 'specs/b.md', text: '# B\n' },
+      { path: 'specs/c.md', text: '# C\n' },
+    ]);
+    expect(res.entries.map((e) => [e.path, e.source_name])).toEqual([
+      ['docs/a.md', 'Architect'],
+      ['specs/b.md', 'Architect'],
+      ['specs/c.md', 'Reviewer'],
+    ]);
+  });
+
+  it('no agent has docs for the repo → no git work, empty result', async () => {
+    const git = new MockGitClient({ branches: { main: BASE_SHA } });
+    const res = await build(git, store).resolveRepoDocs(
+      { repo: { id: 'r1', owner: 'acme', name: 'app', clonePath: '/clones/acme/app' }, base: 'main' },
+      new Log(),
+    );
+    expect(res).toEqual({ docs: [], entries: [], unavailable: null });
+    expect(git.resolvedBranches).toEqual([]);
   });
 });
 

@@ -1,0 +1,75 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  // "PR BRIEF" section title above the card (design 1/3).
+  root: { display: "flex", flexDirection: "column", gap: 10, minWidth: 0 } satisfies CSSProperties,
+  card: {
+    border: "1px solid var(--border)",
+    borderRadius: 10,
+    background: "var(--bg-elevated)",
+    padding: 18,
+    display: "flex",
+    flexDirection: "column",
+    gap: 14,
+    minWidth: 0,
+  } satisfies CSSProperties,
+  // Verdict row (children) with stale marker + refresh on its right.
+  top: { display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 } satisfies CSSProperties,
+  topMain: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  label: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    fontSize: 11.5,
+    fontWeight: 600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+  } satisfies CSSProperties,
+  headerRight: { marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 } satisfies CSSProperties,
+  stale: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 5,
+    fontSize: 12,
+    color: "var(--warn)",
+  } satisfies CSSProperties,
+  summary: {
+    margin: 0,
+    fontSize: 14,
+    lineHeight: 1.55,
+    color: "var(--text-primary)",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+  } satisfies CSSProperties,
+  empty: { display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" } satisfies CSSProperties,
+  emptyHint: { margin: 0, fontSize: 13, color: "var(--text-muted)", flex: "1 1 260px" } satisfies CSSProperties,
+  missing: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    fontSize: 12,
+    color: "var(--warn)",
+  } satisfies CSSProperties,
+  missingItem: {
+    padding: "1px 7px",
+    borderRadius: 6,
+    background: "var(--warn-bg)",
+  } satisfies CSSProperties,
+  // Right-aligned under the verdict / score, as in the design (model kept: AC-26).
+  meta: { alignSelf: "flex-end", textAlign: "right", fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  error: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    flexWrap: "wrap",
+    padding: "8px 12px",
+    borderRadius: 8,
+    background: "var(--crit-bg)",
+    color: "var(--crit)",
+    fontSize: 12.5,
+  } satisfies CSSProperties,
+  errorText: { flex: "1 1 200px", overflowWrap: "anywhere" } satisfies CSSProperties,
+  skeleton: { display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+} as const;

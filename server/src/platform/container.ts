@@ -57,9 +57,25 @@ import { OnboardingService } from '../modules/onboarding/service.js';
 import { ONBOARDING_JOB_KIND, ONBOARDING_LIMITS } from '../modules/onboarding/constants.js';
 import { loadPromptTemplate } from './prompts.js';
 import { wrapUntrusted } from './prompt.js';
+import { BriefRepository } from '../modules/brief/repository.js';
+import { BriefService } from '../modules/brief/service.js';
+import type { BriefLog } from '../modules/brief/ports.js';
+import { BRIEF_LIMITS } from '../modules/brief/constants.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
+
+/** The intent step's text log surface over a PR Brief request log (linked-issue fetch). */
+function briefIntentLog(log: BriefLog) {
+  const info = (msg: string) => log.info({ step: 'issues' }, msg);
+  return {
+    info,
+    tool: info,
+    result: info,
+    error: (msg: string) => log.warn({ step: 'issues' }, msg),
+    step: <T>(_label: string, fn: () => Promise<T>) => fn(),
+  };
+}
 
 /**
  * DI container. One per app instance. Holds config, db, the JobRunner,
@@ -118,6 +134,7 @@ export class Container {
   private _runQueryService?: RunQueryService;
   private _projectContextService?: ProjectContextService;
   private _onboardingService?: OnboardingService;
+  private _briefService?: BriefService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -309,6 +326,45 @@ export class Container {
         },
       },
       timeoutMs: ONBOARDING_LIMITS.modelTimeoutMs,
+    }));
+  }
+
+  /**
+   * PR Brief (M5): `GET` / `POST /pulls/:id/brief`. Inputs come from the
+   * intent, blast, smart-diff and project-context services (never their
+   * internals); one `risk_brief` model call per generation.
+   */
+  get briefService(): BriefService {
+    return (this._briefService ??= new BriefService({
+      store: new BriefRepository(this.db),
+      intent: async (workspaceId, prId) => (await this.intentService.get(workspaceId, prId)).intent,
+      blast: (workspaceId, prId, log) => this.blastService.getBlast(workspaceId, prId, log),
+      smartDiff: (workspaceId, prId) => this.smartDiffService.get(workspaceId, prId),
+      hunks: async ({ pull, repo }) => {
+        const ref = { owner: repo.owner, name: repo.name };
+        try {
+          const diff = await this.git.diff(ref, pull.base, pull.headSha);
+          if (diff.files.length > 0) return diff;
+        } catch {
+          /* fall through to pr_files reconstruction */
+        }
+        return diffFromPrFiles(this.reviewRepo, pull.id);
+      },
+      issues: (repo, pull, log) => this.intentService.linkedIssues(repo, pull, briefIntentLog(log)),
+      specs: async (repo, base, log) =>
+        (
+          await this.projectContextService.resolveRepoDocs(
+            { repo: { id: repo.id, owner: repo.owner, name: repo.name, clonePath: repo.clonePath }, base },
+            { info: (msg) => log.info({ step: 'specs' }, msg), error: (msg) => log.warn({ step: 'specs' }, msg) },
+          )
+        ).docs.map((doc) => ({ path: doc.path, text: doc.text })),
+      tokens: { count: (text) => this.tokenizer.count(text) },
+      resolveModel: async (workspaceId) =>
+        (await getFeatureModelOverride(this, workspaceId, 'risk_brief')) ?? defaultFeatureModel('risk_brief'),
+      llm: (provider) => this.llm(provider),
+      systemPrompt: () => loadPromptTemplate('brief.system.md'),
+      wrap: wrapUntrusted,
+      timeoutMs: BRIEF_LIMITS.timeoutMs,
     }));
   }
 

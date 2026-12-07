@@ -20,7 +20,8 @@ import {
   type DiffCommentApi,
 } from "../comments";
 import { partitionFindings, worstOpenSeverity, type DiffFindingApi } from "../findings";
-import { s, chevronFor, findingDotFor } from "../styles";
+import { isFocusedLine, newLineSelector, type DiffFocus } from "../focus";
+import { s, chevronFor, fileCardFor, findingDotFor } from "../styles";
 import { CodeLine } from "../CodeLine";
 import { OutdatedComments } from "../OutdatedComments";
 import { UnmatchedFindings } from "../UnmatchedFindings";
@@ -50,18 +51,31 @@ export function FileCard({
   commenting,
   findings,
   defaultOpen,
+  focus,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
   /** Initial open state; undefined → open when the file changes ≤ AUTO_EXPAND_MAX_LINES lines. */
   defaultOpen?: boolean;
+  /** Deep-link target in this file: the card opens and scrolls to the line (or itself). */
+  focus?: DiffFocus;
 }) {
   const t = useTranslations("shell");
   const tSmart = useTranslations("prReview.smartDiff");
   const [open, setOpen] = React.useState(
-    defaultOpen ?? (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    !!focus || (defaultOpen ?? (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES)
   );
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const focusLine = focus ? focus.line : undefined;
+  // Scrolling the DOM to the focused line is a sync with an external system.
+  // A focused card starts open, so the line row (if inside a hunk) is rendered.
+  React.useEffect(() => {
+    if (focusLine === undefined || !cardRef.current) return;
+    const card = cardRef.current;
+    const row = focusLine != null ? card.querySelector<HTMLElement>(newLineSelector(focusLine)) : null;
+    (row ?? card).scrollIntoView?.({ block: row ? "center" : "start" });
+  }, [focusLine]);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
   const renderedKeys = React.useMemo(() => {
     const keys = new Set<string>();
@@ -91,7 +105,12 @@ export function FileCard({
     : 0;
 
   return (
-    <div style={s.fileCard}>
+    <div
+      ref={cardRef}
+      style={fileCardFor(!!focus)}
+      data-file-path={file.path}
+      data-focused={focus ? "true" : undefined}
+    >
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
@@ -133,6 +152,7 @@ export function FileCard({
                 commenting={commenting}
                 findings={findingsForLine(ln, findingsByLine)}
                 findingApi={findings}
+                focused={isFocusedLine(ln, focusLine)}
               />
             ))
           )}

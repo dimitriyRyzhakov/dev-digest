@@ -73,6 +73,7 @@ flowchart TB
     intent["intent (M3)<br/>/pulls/:id/intent"]
     smartDiff["smart-diff (M3)<br/>/pulls/:id/smart-diff"]
     blast["blast (M4)<br/>/pulls/:id/blast · /pulls/:id/history"]
+    brief["brief (M5)<br/>/pulls/:id/brief"]
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/skills"]
@@ -231,6 +232,23 @@ Without a usable model result it stores a skeleton built from the facts.
 Table `onboarding` (+ `last_error`, `last_error_at`). Details (flow, modes, grounding, trust model):
 [docs/onboarding-tour.md](docs/onboarding-tour.md). Spec:
 [../specs/M5-2026-12-06-3-onboarding-tour.md](../specs/M5-2026-12-06-3-onboarding-tour.md).
+
+## PR Brief (M5)
+
+`modules/brief/` generates an on-demand brief of a PR (summary, ≤ 6 risk areas, ≤ 5 review-focus
+items) with one `risk_brief` feature-model call over prepared facts (intent, blast radius, smart-diff
+roles, per-file stats, PR text, linked issues, docs attached to any agent of the repo; never hunk
+bodies, ≤ 8 000 input tokens). Code drops items whose file is in neither the PR nor the blast map and
+nulls lines outside the changed hunks.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/:id/brief` | `PrBriefResponse` (`{ brief: null }` until generated); DB only, whatever the head SHA; 404 outside the workspace |
+| POST | `/pulls/:id/brief` | `PrBriefResponse`; synchronous, stored with the PR head SHA; a concurrent POST for the same PR joins the running generation; 5/min; 504 `brief_timeout` / 502 `llm_error` (old brief kept) |
+
+Table `pr_brief` (`json` = `PrBrief`). Details (flow, budget cut order, grounding, trust model):
+[docs/pr-brief.md](docs/pr-brief.md). Spec:
+[../specs/M5-2026-12-07-pr-brief.md](../specs/M5-2026-12-07-pr-brief.md).
 
 ## Review context (non-obvious)
 

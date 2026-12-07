@@ -107,3 +107,8 @@ export function diffTotals(files: PrFile[]): DiffTotals {
   }
   return { files: files.length, additions, deletions };
 }
+
+/** A deep-link focus names a file the PR's diff does not have (AC-40). */
+export function isFocusMissing(focus: { file: string } | null | undefined, files: PrFile[]): boolean {
+  return !!focus && !files.some((f) => f.path === focus.file);
+}

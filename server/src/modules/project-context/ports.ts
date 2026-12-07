@@ -55,6 +55,11 @@ export interface AttachmentStore {
   agentPaths(agentId: string, repoId: string): Promise<string[]>;
   /** Each skill's attached paths for the repo, in order (skills without any are absent). */
   skillPaths(skillIds: string[], repoId: string): Promise<Map<string, string[]>>;
+  /**
+   * Every agent with at least one doc attached for the repo, by agent name then
+   * id, each with its paths in order (PR Brief reads the docs of all agents).
+   */
+  agentsWithPaths(repoId: string): Promise<Array<AttachmentOwner & { paths: string[] }>>;
   /** Replace the agent's list for the repo (one transaction; order = array order). */
   saveAgentPaths(agentId: string, repoId: string, paths: string[]): Promise<void>;
   /** Replace the skill's list for the repo (one transaction; order = array order). */

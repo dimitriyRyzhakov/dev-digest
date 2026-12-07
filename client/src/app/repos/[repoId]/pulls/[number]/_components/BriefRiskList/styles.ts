@@ -1,0 +1,75 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  root: { display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  label: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    fontSize: 11.5,
+    fontWeight: 600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+  } satisfies CSSProperties,
+  list: {
+    listStyle: "none",
+    margin: 0,
+    padding: 0,
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    // items hug their content (design), capped at the column width
+    justifyItems: "start",
+    gap: 8,
+  } satisfies CSSProperties,
+  item: {
+    minWidth: 0,
+    maxWidth: "100%",
+    border: "1px solid var(--border)",
+    borderRadius: 7,
+    display: "flex",
+    flexDirection: "column",
+  } satisfies CSSProperties,
+  // [icon + title/ref] | [chevron segment]; stretch so the divider spans the row.
+  head: { display: "flex", alignItems: "stretch", minWidth: 0 } satisfies CSSProperties,
+  body: { display: "flex", alignItems: "flex-start", gap: 8, minWidth: 0, padding: "7px 10px" } satisfies CSSProperties,
+  icon: (color: string): CSSProperties => ({ color, flexShrink: 0, marginTop: 2, display: "inline-flex" }),
+  // alignItems flex-start: the ref sizes to its text instead of stretching, so it
+  // only cuts (rtl ellipsis) when the column really is too narrow (U4).
+  main: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, minWidth: 0 } satisfies CSSProperties,
+  title: { fontSize: 13, fontWeight: 500, color: "var(--text-primary)", overflowWrap: "anywhere" } satisfies CSSProperties,
+  toggle: {
+    flexShrink: 0,
+    background: "none",
+    border: 0,
+    borderLeft: "1px solid var(--border)",
+    padding: "0 8px",
+    cursor: "pointer",
+    color: "var(--text-muted)",
+    display: "inline-flex",
+    alignItems: "center",
+  } satisfies CSSProperties,
+  chevron: (open: boolean): CSSProperties => ({ transform: open ? "rotate(180deg)" : "none", transition: "transform .12s" }),
+  explanation: {
+    margin: 0,
+    padding: "7px 10px",
+    borderTop: "1px solid var(--border)",
+    fontSize: 12.5,
+    lineHeight: 1.5,
+    color: "var(--text-secondary)",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+  } satisfies CSSProperties,
+  empty: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+    border: 0,
+  } satisfies CSSProperties,
+} as const;

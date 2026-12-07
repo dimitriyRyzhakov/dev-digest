@@ -173,6 +173,40 @@ describe("DiffTab — Original order and fallback", () => {
   });
 });
 
+describe("DiffTab — deep link from the PR Brief", () => {
+  afterEach(() => {
+    // jsdom has no scrollIntoView
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  const renderFocused = (focus: { file: string; line: number | null }) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+        <DiffTab prId="pr-1" files={FILES} focus={focus} />
+      </NextIntlClientProvider>,
+    );
+
+  it("a focus file inside a collapsed group opens the group + file and scrolls to the line", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    hookState.smartDiff = { data: SMART, isError: false };
+    renderFocused({ file: "README.md", line: 1 });
+
+    expect(screen.getByRole("button", { name: /^Docs/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("docs-line")).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-file-path="README.md"] [data-new-line="1"]'));
+    expect(screen.queryByText("File not in this PR's diff")).toBeNull();
+  });
+
+  it("a focus file outside the PR's diff shows the notice", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    hookState.smartDiff = { data: SMART, isError: false };
+    renderFocused({ file: "src/gone.ts", line: null });
+    expect(screen.getByRole("status")).toHaveTextContent("File not in this PR's diff");
+  });
+});
+
 const finding = (id: string, path: string, over: Partial<FindingRecord> = {}): FindingRecord => ({
   id,
   severity: "CRITICAL",

@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 
 export const s = {
-  // 1 / 2 / 1 layout: verdict row, Intent | Blast columns, description.
+  // PR Brief (with the verdict inside), Intent + Risk areas | Blast columns,
+  // Review focus, description.
   root: {
     display: "flex",
     flexDirection: "column",
@@ -18,6 +19,14 @@ export const s = {
     alignItems: "start",
   } satisfies CSSProperties,
   column: {
+    minWidth: 0,
+  } satisfies CSSProperties,
+  // Brief Risk areas on their own while the intent is still loading.
+  riskCard: {
+    border: "1px solid var(--border)",
+    borderRadius: 10,
+    background: "var(--bg-elevated)",
+    padding: 18,
     minWidth: 0,
   } satisfies CSSProperties,
   descriptionBox: {

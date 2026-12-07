@@ -218,11 +218,58 @@ export const SmartDiff = z.object({
 });
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
-// ---- Composed PR Brief (pr_brief.json) ----
+// ---- PR Brief (M5, stored in pr_brief.json) ----
+/** One risk area of a generated brief; `file` is a PR file or a blast-map file. */
+export const BriefRisk = z.object({
+  title: z.string(),
+  file: z.string(),
+  /** Null when the model gave none or it fell outside the file's changed hunks. */
+  line: z.number().int().nullable(),
+  severity: RiskSeverity,
+  explanation: z.string(),
+});
+export type BriefRisk = z.infer<typeof BriefRisk>;
+
+/** One Review focus item; list order = reading order (most important first). */
+export const ReviewFocusItem = z.object({
+  file: z.string(),
+  line: z.number().int().nullable(),
+  reason: z.string(),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
+/** An input the generation did not have, had degraded, or cut to fit the token budget. */
+export const BriefMissingInput = z.enum([
+  'no_intent',
+  'intent_stale',
+  'blast_unavailable',
+  'blast_degraded',
+  'no_changed_files',
+  'specs_cut',
+  'issue_cut',
+  'description_cut',
+  'callers_cut',
+  'stats_cut',
+]);
+export type BriefMissingInput = z.infer<typeof BriefMissingInput>;
+
+/** The stored, generated brief of one PR. */
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
-  risks: Risks,
-  history: PrHistory,
+  summary: z.string(),
+  risks: z.array(BriefRisk),
+  review_focus: z.array(ReviewFocusItem),
+  /** The PR head SHA the brief was generated for. */
+  head_sha: z.string(),
+  missing_inputs: z.array(BriefMissingInput),
+  model: z.string(),
+  cost_usd: z.number().nullable(),
+  tokens_in: z.number().int(),
+  tokens_out: z.number().int(),
+  /** ISO timestamp. */
+  generated_at: z.string(),
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+/** Response of `GET` / `POST /pulls/:id/brief`; `brief` is null until one is generated. */
+export const PrBriefResponse = z.object({ brief: PrBrief.nullable() });
+export type PrBriefResponse = z.infer<typeof PrBriefResponse>;

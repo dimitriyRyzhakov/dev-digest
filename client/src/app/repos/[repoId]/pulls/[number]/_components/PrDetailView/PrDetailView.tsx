@@ -19,7 +19,15 @@ import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import RunTraceDrawer from "../RunTraceDrawer";
-import { collectFindings, reviewForRun, withSearchParam } from "./helpers";
+import {
+  collectFindings,
+  diffFocus,
+  openFilePatch,
+  reviewForRun,
+  tabPatch,
+  withSearchParam,
+  withSearchParams,
+} from "./helpers";
 import { s } from "./styles";
 
 export function PrDetailView({ repoId, number }: { repoId: string; number: number }) {
@@ -37,9 +45,14 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: numbe
 
   const tab = search.get("tab") ?? "overview";
   const traceRunId = search.get("trace");
+  const basePath = `/repos/${repoId}/pulls/${number}`;
   const setParam = (key: string, val: string | null) =>
-    router.replace(`/repos/${repoId}/pulls/${number}${withSearchParam(search.toString(), key, val)}`);
-  const setTab = (next: string) => setParam("tab", next);
+    router.replace(`${basePath}${withSearchParam(search.toString(), key, val)}`);
+  const setTab = (next: string) => router.replace(`${basePath}${withSearchParams(search.toString(), tabPatch(next))}`);
+  // PR Brief risk / focus click → Files changed on that file (+ line): ?tab=diff&file=…&line=…
+  const openFile = (file: string, line: number | null) =>
+    router.replace(`${basePath}${withSearchParams(search.toString(), openFilePatch(file, line))}`);
+  const focus = diffFocus(tab, search.get("file"), search.get("line"));
 
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = reviews ?? [];
@@ -111,6 +124,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: numbe
             repoFullName={repoFullName}
             headSha={pr.head_sha}
             latestReview={runs[0] ?? null}
+            briefNav={{ files: pr.files, onOpenFile: openFile }}
           />
         )}
 
@@ -132,6 +146,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: numbe
             canComment={pr.status === "open"}
             repoFullName={repoFullName}
             headSha={pr.head_sha}
+            focus={focus}
           />
         )}
       </div>

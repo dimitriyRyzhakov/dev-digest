@@ -3,13 +3,15 @@
 "use client";
 
 import React from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useIsMutating } from "@tanstack/react-query";
 import { api, API_BASE } from "@/lib/api";
 import { notify } from "@/lib/toast";
+import { SILENT_ERROR_META } from "@/lib/query-meta";
 import { coreKeys } from "./core";
 import type {
   BlastRadius,
   FindingActionKind,
+  PrBriefResponse,
   PrHistory,
   PrIntentRecalculateResponse,
   PrIntentResponse,
@@ -31,7 +33,43 @@ export const reviewKeys = {
   smartDiff: (prId: string | null | undefined) => ["pr-smart-diff", prId] as const,
   blast: (prId: string | null | undefined) => ["pr-blast", prId] as const,
   history: (prId: string | null | undefined) => ["pr-history", prId] as const,
+  brief: (prId: string | null | undefined) => ["pr-brief", prId] as const,
+  /** Mutation key of a brief generation — shared so every button of the PR sees it running. */
+  briefGenerate: (prId: string | null | undefined) => ["pr-brief-generate", prId] as const,
 };
+
+// ---- PR Brief (M5) — stored, generated on demand (one model call) ----
+/** The PR's stored brief; `{ brief: null }` until one is generated. DB only, no model call. */
+export function usePrBrief(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: reviewKeys.brief(prId),
+    queryFn: () => api.get<PrBriefResponse>(`/pulls/${prId}/brief`),
+    enabled: !!prId,
+  });
+}
+
+/**
+ * Generate (or refresh) the PR brief. Synchronous on the server: the response
+ * holds the new brief, which replaces the cached one (no reload). On failure
+ * nothing is replaced, so the previous brief stays on screen.
+ */
+export function useGenerateBrief(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: reviewKeys.briefGenerate(prId),
+    mutationFn: () => api.post<PrBriefResponse>(`/pulls/${prId}/brief`),
+    // PrBriefCard shows the failure inline (role=alert): no global toast on top.
+    meta: { [SILENT_ERROR_META]: true },
+    onSuccess: (data) => {
+      qc.setQueryData<PrBriefResponse>(reviewKeys.brief(prId), data);
+    },
+  });
+}
+
+/** True while any brief generation for this PR is in flight (from any component of the page). */
+export function useBriefGenerating(prId: string | null | undefined): boolean {
+  return useIsMutating({ mutationKey: reviewKeys.briefGenerate(prId) }) > 0;
+}
 
 // ---- Blast radius (M4) — read from the repo-intel index, model-free ----
 /** Changed symbols → callers → endpoints / crons for the PR (`degraded` + `reason` when the index is not full). */

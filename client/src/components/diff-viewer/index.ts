@@ -5,3 +5,4 @@ export { DiffViewer } from "./DiffViewer";
 export { FileCard } from "./FileCard";
 export type { DiffCommentApi } from "./comments";
 export { worstOpenSeverity, type DiffFindingApi } from "./findings";
+export { focusFor, type DiffFocus } from "./focus";

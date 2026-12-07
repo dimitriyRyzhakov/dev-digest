@@ -11,7 +11,10 @@ import { agentKeys, useUpdateAgent } from "./agents";
 import { coreKeys, usePrIdByNumber } from "./core";
 import {
   reviewKeys,
+  useBriefGenerating,
+  useGenerateBrief,
   usePrBlast,
+  usePrBrief,
   usePrHistory,
   usePrIntent,
   usePrRunsRefresh,
@@ -20,6 +23,7 @@ import {
   useRefreshOnRunsSettled,
 } from "./reviews";
 import { repoIntelKeys } from "./repo-intel";
+import { SILENT_ERROR_META } from "@/lib/query-meta";
 import { traceKeys } from "./trace";
 import { skillKeys, useSetAgentSkills } from "./skills";
 import { onboardingKeys, TOUR_POLL_MS, useGenerateTour, useOnboardingTour } from "./onboarding";
@@ -230,6 +234,82 @@ describe("usePrSmartDiff", () => {
     const { wrapper } = setup();
     renderHook(() => usePrSmartDiff(null), { wrapper });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("usePrBrief / useGenerateBrief (M5)", () => {
+  const brief = {
+    summary: "Adds a rate limiter.",
+    risks: [],
+    review_focus: [{ file: "src/a.ts", line: 3, reason: "the limiter" }],
+    head_sha: "abc1234",
+    missing_inputs: [],
+    model: "gpt-4.1",
+    cost_usd: 0.001,
+    tokens_in: 1200,
+    tokens_out: 300,
+    generated_at: "2026-12-07T10:00:00Z",
+  };
+
+  it("keys on the PR and GETs /pulls/:id/brief", async () => {
+    expect(reviewKeys.brief("pr1")).toEqual(["pr-brief", "pr1"]);
+    const fetchSpy = mockFetchJson({ brief: null });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => usePrBrief("pr1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ brief: null });
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/brief$/);
+  });
+
+  it("does not fetch without a prId", () => {
+    const fetchSpy = mockFetchJson({});
+    const { wrapper } = setup();
+    renderHook(() => usePrBrief(null), { wrapper });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("POSTs /pulls/:id/brief and writes the returned brief into the cache", async () => {
+    const fetchSpy = mockFetchJson({ brief });
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => useGenerateBrief("pr1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/pulls\/pr1\/brief$/);
+    expect((init as RequestInit).method).toBe("POST");
+    expect(qc.getQueryData(reviewKeys.brief("pr1"))).toEqual({ brief });
+  });
+
+  it("opts out of the global error toast (PrBriefCard shows the failure inline)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "llm_error", message: "boom" } }), { status: 502 }),
+    );
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => useGenerateBrief("pr1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync().catch(() => undefined);
+    });
+    const [mutation] = qc.getMutationCache().getAll();
+    expect(mutation?.meta?.[SILENT_ERROR_META]).toBe(true);
+  });
+
+  it("useBriefGenerating is true while a generation of that PR runs", async () => {
+    let resolve: (r: Response) => void = () => {};
+    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ gen: useGenerateBrief("pr1"), running: useBriefGenerating("pr1"), other: useBriefGenerating("pr2") }),
+      { wrapper },
+    );
+    expect(result.current.running).toBe(false);
+    act(() => result.current.gen.mutate());
+    await waitFor(() => expect(result.current.running).toBe(true));
+    expect(result.current.other).toBe(false);
+    await act(async () => {
+      resolve(new Response(JSON.stringify({ brief }), { status: 200 }));
+    });
+    await waitFor(() => expect(result.current.running).toBe(false));
   });
 });
 

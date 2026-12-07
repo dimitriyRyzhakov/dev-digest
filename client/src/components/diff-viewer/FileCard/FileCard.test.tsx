@@ -58,6 +58,62 @@ function renderCard(findings: FindingRecord[], over: Partial<DiffFindingApi> = {
   return api;
 }
 
+/** PR Brief deep link (AC-13, AC-35): `focus` opens the card and scrolls the line (or the card) into view. */
+describe("FileCard — focus", () => {
+  const scrolled: HTMLElement[] = [];
+  const renderFocused = (focus: { line: number | null } | undefined, file: PrFile = FILE) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+        <FileCard file={file} focus={focus ? { file: file.path, ...focus } : undefined} defaultOpen={false} />
+      </NextIntlClientProvider>,
+    );
+
+  afterEach(() => {
+    scrolled.length = 0;
+    // @ts-expect-error — remove the jsdom stub installed below
+    delete Element.prototype.scrollIntoView;
+  });
+  const stub = () => {
+    Element.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this);
+    };
+  };
+
+  it("a focused collapsed card opens and scrolls the focused new-side line into view", () => {
+    stub();
+    renderFocused({ line: 11 });
+    expect(screen.getByText("const key = 'sk_live';")).toBeInTheDocument();
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toHaveTextContent("const key = 'sk_live';");
+    // the focused card and line are marked (accent border / outline, design 5)
+    const card = document.querySelector('[data-file-path="src/config.ts"]')!;
+    expect(card.getAttribute("data-focused")).toBe("true");
+    const marked = card.querySelectorAll('[data-focused="true"]');
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveTextContent("const key = 'sk_live';");
+  });
+
+  it("a line outside the rendered hunks, or no line, scrolls the card itself", () => {
+    stub();
+    renderFocused({ line: 500 });
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]!.getAttribute("data-file-path")).toBe("src/config.ts");
+    cleanup();
+    scrolled.length = 0;
+    renderFocused({ line: null });
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]!.getAttribute("data-file-path")).toBe("src/config.ts");
+  });
+
+  it("without focus a collapsed card stays closed and nothing scrolls", () => {
+    stub();
+    renderFocused(undefined);
+    expect(screen.queryByText("const key = 'sk_live';")).toBeNull();
+    expect(scrolled).toHaveLength(0);
+    expect(document.querySelector('[data-focused="true"]')).toBeNull();
+  });
+});
+
 describe("FileCard — findings", () => {
   it("renders a finding under its line with a severity label, file dot and working Accept", () => {
     const api = renderCard([finding({})]);

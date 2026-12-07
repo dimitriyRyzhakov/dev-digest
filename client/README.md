@@ -101,9 +101,44 @@ action. `useOnboardingTour` polls every 2 s while a generation runs. Model-writt
 fails to render. Code: `src/app/repos/[repoId]/onboarding/_components/OnboardingTourView/`; hooks:
 `src/lib/hooks/onboarding.ts`. Server side: [../server/docs/onboarding-tour.md](../server/docs/onboarding-tour.md).
 
+## PR Brief on Overview (M5)
+
+`OverviewTab` loads the stored brief with `usePrBrief(prId)` (`GET /pulls/:id/brief`, key
+`reviewKeys.brief`) and renders, top to bottom: the `PrBriefCard` (header, the latest review's verdict
+banner in its `children` slot, summary, model · cost · tokens), the Intent card with `BriefRiskList`
+under a divider next to `BlastCard`, `ReviewFocusList`, then the PR description. Before the first
+generation the card shows a Generate button; a refresh icon button regenerates.
+
+| Piece | Behaviour |
+|---|---|
+| `useGenerateBrief(prId)` | `POST /pulls/:id/brief`; `onSuccess` writes the response into `reviewKeys.brief`, so the brief appears without a reload. |
+| `useBriefGenerating(prId)` | `useIsMutating` on `reviewKeys.briefGenerate`; every Generate / refresh / Try again button of the PR is disabled while it is true. |
+| Failure | `PrBriefCard` shows the reason inline (`role="alert"`) with Try again; the previous brief stays on screen. |
+| Stale marker | "generated for commit `<short sha>`" when `brief.head_sha` differs from the PR's head SHA. |
+| Missing inputs | one `brief.missing.<enum>` string per `missing_inputs` value. |
+| `BriefFileRef` | a risk or focus reference: for a file of the PR it opens Files changed; for a blast-only file it links to GitHub at the head SHA (`githubBlobUrl`); without a repo name or head SHA it is plain text. |
+
+Brief text is model output and renders as plain text only. Severity is shown by an icon and a text
+label, never by colour alone. Strings: `messages/en/brief.json`.
+
+**Silent mutation errors.** The global `MutationCache` in `src/lib/providers.tsx` toasts every mutation
+error. A mutation whose component shows the failure inline opts out with
+`meta: { [SILENT_ERROR_META]: true }` (`src/lib/query-meta.ts`); `useGenerateBrief` does.
+
+**Deep link into Files changed.** A brief reference to a PR file calls `onOpenFile(file, line)`, and
+`PrDetailView` sets `?tab=diff&file=<path>&line=<n>`. `file` and `line` are read only when `tab=diff`
+(`diffFocus`), and switching tabs clears both (`tabPatch`). `DiffTab` passes the focus to `DiffViewer`:
+`SmartDiffGroup` opens the group that holds the file, `FileCard` opens and scrolls the new-side line into
+view (`src/components/diff-viewer/focus.ts`; scroll offset under the sticky header). A file that is not in
+the diff shows "File not in this PR's diff" (`prReview.smartDiff.fileNotInDiff`).
+
+Server side: [../server/docs/pr-brief.md](../server/docs/pr-brief.md). Spec:
+[../specs/M5-2026-12-07-pr-brief.md](../specs/M5-2026-12-07-pr-brief.md).
+
 ## Blast radius on Overview (M4)
 
-`OverviewTab` renders, top to bottom:
+`OverviewTab` renders, top to bottom (the PR Brief section above describes the current order; the blast
+parts below still apply):
 
 1. The `VerdictBanner` of the latest review (`latestReview`, passed by `PrDetailView` as
    `runs[0]`). The row is omitted before the first review.
