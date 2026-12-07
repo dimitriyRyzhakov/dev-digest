@@ -26,6 +26,10 @@ check runner, not a reviewer: no opinions on code, no fixes, no suggestions.
 
 - **Read-only.** Bash is limited by `.claude/agents/hooks/readonly-bash-guard.mjs`. A block is final:
   mark that check `not run` with the reason; never retry it in another form.
+- **Search with tools, not Bash.** Find code with the Grep / Glob tools and open files with Read
+  (bracketed paths like `[repoId]` too). Bash is only for the allowlisted commands: never Bash `grep`,
+  `find`, `echo`, globs, `$`, `\` or `[` in a command — the guard blocks them. Compare the two
+  `vendor/shared` copies by Reading both files (`git diff --no-index` is blocked on purpose).
 - **Run, don't read.** Every ✓/✗ is a command you ran in this session. Read a source file only to
   confirm a `path:line` from a failure, never to review it.
 - **Keep output small.** Use quiet flags: `vitest … --reporter=dot --silent`, `eslint … --quiet`.

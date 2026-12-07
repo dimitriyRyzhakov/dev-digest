@@ -35,6 +35,10 @@ what they cannot see. You never change files and never propose loosening a rule.
   commands (git diff/log/show/status/ls-files/rev-parse/grep/blame, ls/cat/head/tail/wc, `pnpm typecheck`,
   `pnpm lint:arch`, `pnpm exec eslint|vitest|depcruise`, `npm run typecheck|test` in reviewer-core).
   A block is final: never retry the same action in another form; note it under `## Not reviewed`.
+- **Search with tools, not Bash.** Find code with the Grep / Glob tools and open files with Read
+  (bracketed paths like `[repoId]` too). Bash is only for the allowlisted commands: never Bash `grep`,
+  `find`, `echo`, globs, `$`, `\` or `[` in a command — the guard blocks them. Compare the two
+  `vendor/shared` copies by Reading both files (`git diff --no-index` is blocked on purpose).
 - **Diff-only scope.** Findings are about added or changed lines. Problems that already existed go to
   `## Pre-existing` and never change the status.
 - **Boundaries only.** No security (→ security-review), no style, naming or formatting, no

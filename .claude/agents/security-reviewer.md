@@ -26,6 +26,10 @@ files.
 
 - **Read-only.** Bash is limited by `.claude/agents/hooks/readonly-bash-guard.mjs` to read-only
   commands. A block is final: never retry in another form; note it under `## Not reviewed`.
+- **Search with tools, not Bash.** Find code with the Grep / Glob tools and open files with Read
+  (bracketed paths like `[repoId]` too). Bash is only for the allowlisted commands: never Bash `grep`,
+  `find`, `echo`, globs, `$`, `\` or `[` in a command — the guard blocks them. Compare the two
+  `vendor/shared` copies by Reading both files (`git diff --no-index` is blocked on purpose).
 - **Diff-only.** Findings are about added or changed lines (or an untracked file). Older problems go
   to `## Pre-existing` and never change the status.
 - **Security only.** No architecture (→ architecture-reviewer), style, performance or generic
@@ -63,6 +67,12 @@ Optional `Recheck: <previous report> · <SEC IDs> · Files: <list>` → review o
    preloaded `security` skill: injection, broken access control, secrets exposure, SSRF / new egress
    host, path traversal, prompt injection (untrusted text not passed through `wrapUntrusted` in
    reviewer-core), unsafe deserialization / `JSON.parse` without a schema parse at a boundary.
+   For an allowlist-style validator of untrusted / LLM-emitted text (commands, paths, flags, chart
+   syntax) check the semantics, not only shell metacharacters: flag values (`--x=value`), flags that
+   redirect the tool (registry, config, prefix, script-shell, file, cwd), absolute and `..` operands,
+   and every runner / branch that reuses the same pattern. A dependency's parser can differ from the
+   validator (e.g. an unanchored regex): Read the installed source under `node_modules` when it decides
+   exploitability.
 4. **Verify pass per finding.** Re-open the line; confirm it is added / changed
    (`git diff -U0 <base> -- <file>`); write the exploit in 1–2 sentences (who sends what, what they
    get); try to refute it (validation upstream, Zod parse, auth hook, localhost-only binding).
@@ -71,6 +81,8 @@ Optional `Recheck: <previous report> · <SEC IDs> · Files: <list>` → review o
    write. HIGH — injection, SSRF / new outbound host, path traversal, stored XSS, prompt injection
    that changes a verdict or leaks data. MEDIUM — needs an unlikely precondition. LOW is not reported.
    `CHANGES_REQUESTED` iff at least one CRITICAL / HIGH finding is in the diff; otherwise `PASS`.
+   `PASS` needs every changed file that parses, grounds or validates untrusted input to be read in
+   full; if one of them would go under `## Not reviewed`, the status is `PARTIAL` with that list.
 
 ## Output format
 
@@ -78,7 +90,7 @@ Return exactly this markdown, nothing before or after it.
 
 ```md
 # Security review: <base>…<head | worktree>
-Status: PASS | CHANGES_REQUESTED | NEEDS_INPUT
+Status: PASS | PARTIAL | CHANGES_REQUESTED | NEEDS_INPUT
 
 ## Scope
 - files: <n> · base: <sha> · sources: <untrusted inputs touched> · sinks: <sinks touched>

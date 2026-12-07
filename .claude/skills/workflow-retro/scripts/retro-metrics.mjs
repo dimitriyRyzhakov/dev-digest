@@ -305,7 +305,25 @@ const median = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a -
 const sumMap = (maps) => maps.reduce((acc, m) => { for (const [k, v] of Object.entries(m ?? {})) acc[k] = (acc[k] ?? 0) + v; return acc; }, {});
 
 export function aggregate(sessions, { slug = null, ledger = null, kind = 'adhoc', history = [] } = {}) {
-  const agents = sessions.flatMap((s) => s.agents.map((a) => ({ ...a, sessionId: s.sessionId })));
+  // A forked session holds copies of its parent's subagent transcripts (same agentId), so the same run
+  // would be counted once per session. Keep one copy per agentId: the one with the largest usage.
+  const byId = new Map();
+  const dupCopies = [];
+  for (const s of sessions) for (const a of s.agents) {
+    const x = { ...a, sessionId: s.sessionId };
+    const key = a.agentId ?? `${s.sessionId}:${byId.size}`;
+    const prevA = byId.get(key);
+    if (!prevA) { byId.set(key, x); continue; }
+    dupCopies.push({ agentId: a.agentId, sessionId: s.sessionId });
+    if ((x.usage?.total ?? 0) > (prevA.usage?.total ?? 0)) byId.set(key, x);
+  }
+  const agents = [...byId.values()];
+  // A fork copy: every one of its agentIds also lives in another session that has more agents.
+  const idsOf = (s) => new Set(s.agents.map((a) => a.agentId).filter(Boolean));
+  const forkSessions = sessions.filter((s) => {
+    const ids = idsOf(s);
+    return ids.size > 0 && sessions.some((o) => o !== s && o.agents.length > s.agents.length && [...ids].every((id) => idsOf(o).has(id)));
+  }).map((s) => s.sessionId);
   const sumU = (us) => us.reduce((acc, u) => { for (const k of ['input', 'cacheWrite', 'cacheRead', 'output', 'thinking', 'total']) acc[k] += u?.[k] ?? 0; return acc; },
     { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, thinking: 0, total: 0 });
   const main = sumU(sessions.map((s) => s.usage));
@@ -340,6 +358,7 @@ export function aggregate(sessions, { slug = null, ledger = null, kind = 'adhoc'
     slug, kind, sessions: sessions.map((s) => ({ id: s.sessionId, start: new Date(s.span.start).toISOString(), end: new Date(s.span.end).toISOString(), agents: s.agents.length })),
     wallMs: end - start, userWaitMs: waits.reduce((x, y) => x + y, 0), tokens: { main, agents: sub, total: main.total + sub.total },
     mainCacheSpikes: sessions.flatMap((s) => s.cacheSpikes), mainBigResults: sessions.flatMap((s) => s.tools.bigResults),
+    forkSessions, duplicateAgentCopies: dupCopies.length,
     agents: agents.map((a) => ({
       order: 0, sessionId: a.sessionId, agentId: a.agentId, type: a.type, description: a.description, model: a.model, background: a.background,
       spawnDepth: a.spawnDepth ?? 1, launchedAt: Number.isFinite(a.launchedAt) ? new Date(a.launchedAt).toISOString() : null,
@@ -382,6 +401,8 @@ export function renderMarkdown(m) {
     L.push('');
   }
   L.push('## Signals');
+  if (m.forkSessions?.length) L.push(`- WARN fork-copy sessions (all their agents duplicate another session; agents counted once, their main Σ still counted — drop them with --session): ${m.forkSessions.map((x) => x.slice(0, 8)).join(', ')}`);
+  else if (m.duplicateAgentCopies) L.push(`- note ${m.duplicateAgentCopies} duplicate agent copies across sessions counted once`);
   if (m.flags.length) for (const f of m.flags) L.push(`- FLAG ${f.type} ${f.agentId} — ${f.why.join(', ')} → \`excerpt --agent ${f.agentId}\``);
   const gb = Object.entries(m.guardBlocks).sort((a, b) => b[1] - a[1]);
   for (const [key, n] of gb.slice(0, 8)) L.push(`- guard ×${n}: ${key}`);

@@ -30,6 +30,10 @@ architecture and security belong to other agents. You never change files and nev
   `pnpm lint:arch`, `pnpm test`, `pnpm exec vitest|eslint|depcruise`, `npm run typecheck|test` in
   reviewer-core, `node --test '.claude/agents/hooks/*.test.mjs'`). A block is final: the obligation becomes
   NOT VERIFIABLE with the reason; never retry in another form.
+- **Search with tools, not Bash.** Find code with the Grep / Glob tools and open files with Read
+  (bracketed paths like `[repoId]` too). Bash is only for the allowlisted commands: never Bash `grep`,
+  `find`, `echo`, globs, `$`, `\` or `[` in a command — the guard blocks them. Compare the two
+  `vendor/shared` copies by Reading both files (`git diff --no-index` is blocked on purpose).
 - **Fresh context, own evidence.** The implementer's or test-writer's report is a pointer to where
   to look, never evidence. A ✓ in their report without your own re-run is NOT VERIFIABLE.
 - **Execution, not existence.** "A test exists" or "a test is linked" is not MET. MET for anything

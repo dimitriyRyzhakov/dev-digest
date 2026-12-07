@@ -34,6 +34,8 @@ step below names it.
 - One implementer call per fix round, with every blocking ID of every open report.
 - Re-run only the reviewer whose IDs were fixed; architecture-reviewer re-runs in `Recheck:` mode.
 - Resume from the ledger; never redo a stage marked DONE.
+- Main-session Bash never `cd`s: use `(cd client && …)` subshells or absolute paths — a plain `cd` moves
+  the session cwd, and the next agent starts in that package (test-writer came back PARTIAL).
 
 ## Stage 0 — Preflight
 
@@ -75,22 +77,28 @@ row added to `## Stages`, fix rounds to `## Fix rounds`.
    security-reviewer (Sonnet subagents — the diff never enters the main context). Save
    `arch-<n>.md` / `security-<n>.md`. `Agent type 'security-reviewer' not found` (new session
    needed) → fall back to the built-in `/security-review` (Skill), number its findings `SEC-1…`. Blocking: arch BLOCKER / MAJOR with `in_diff: true`, SEC
-   CRITICAL / HIGH → **fix loop**.
+   CRITICAL / HIGH → **fix loop**. security `PARTIAL` (files under `## Not reviewed`) → resume the SAME
+   agent with those files named; also check its `## Dropped` candidates against the real dependency.
    After arch PASS with MINOR findings left → AskUserQuestion "Fix MINOR <IDs>?" (Yes / Skip);
    Yes → one fix round + recheck, it does not count toward `--rounds`. NIT never.
 3. **tests** — test-writer (after the review fixes, so tests target the final structure).
    `B<n>` → fix loop; then recheck arch on the fix's files (it touched source).
    `NEEDS_ANSWERS` → ask the user, resume the same agent (SendMessage).
 4. **smoke** — only if `git diff --name-only <Base>` has `client/` files: open each changed page in
-   the built-in browser on the running stack (or run the matching `e2e/specs/*.flow.json`), compare
-   with `W/designs/`, write `W/reports/ui-smoke.md`.
+   the built-in browser on the running stack (or run the matching `e2e/specs/*.flow.json`), write
+   `W/reports/ui-smoke.md`. Compare at the design frame's viewport against `W/designs/*` element by
+   element — layout, sizes, colours, borders, fonts, and what the design does NOT show — and list every
+   difference as `U<n>` (presence of the elements is not enough). LLM-backed page → ask the user, then
+   run ONE real generation (fixtures hide what the model really returns). `U<n>` → AskUserQuestion
+   which to fix → fix loop → smoke again.
 5. **verify** — plan-verifier. NOT MET / PARTIAL → fix loop → plan-verifier again.
    NOT VERIFIABLE → AskUserQuestion per batch (accept / fix), record the user's quote under
    `## Accepted not verifiable`. PASS → set the spec's `Status: implemented`.
 6. **docs** — doc-writer.
 7. **gate** — `self-review` skill. BLOCK → save CRITICALs as `W/reports/self-review-<n>.md`
    numbered `SR-1…` → fix loop → self-review again. APPROVE → final summary (stages, rounds,
-   accepted items, MINOR left) and ask: commit + PR / stop. Then end-of-task INSIGHTS.
+   accepted items, MINOR left) and ask: commit + PR / stop. Write end-of-task INSIGHTS BEFORE the
+   gate run (an edit after it makes the report stale and forces another run).
 
 ## Fix loop
 
