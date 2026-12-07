@@ -1,0 +1,1 @@
+ALTER TABLE "pull_requests" ADD COLUMN "synced_at" timestamp with time zone;

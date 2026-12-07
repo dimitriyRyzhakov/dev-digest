@@ -28,7 +28,13 @@ export default async function pollingRoutes(appBase: FastifyInstance) {
 
     const gh = await container.github();
     const pulls = await gh.listPullRequests({ owner: repo.owner, name: repo.name });
-    const synced = await upsertPullRequests(container.db, workspaceId, repo.id, pulls);
+    const synced = await upsertPullRequests(
+      container.db,
+      workspaceId,
+      repo.id,
+      pulls,
+      container.config.githubSyncConcurrency,
+    );
     await container.db
       .update(t.repos)
       .set({ lastPolledAt: new Date() })
