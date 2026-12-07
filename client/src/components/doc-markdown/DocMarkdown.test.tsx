@@ -14,6 +14,22 @@ function renderDoc(text: string) {
   );
 }
 
+describe("DocMarkdown codeTone", () => {
+  it("keeps the grey inline-code chip by default and uses the accent chip when opted in", () => {
+    renderDoc("Run `pnpm dev`.");
+    expect(screen.getByText("pnpm dev").style.background).toBe("var(--bg-hover)");
+    cleanup();
+    render(
+      <NextIntlClientProvider locale="en" messages={{ context: contextMessages }}>
+        <DocMarkdown codeTone="accent">{"Run `pnpm dev`."}</DocMarkdown>
+      </NextIntlClientProvider>,
+    );
+    const code = screen.getByText("pnpm dev");
+    expect(code.style.background).toBe("var(--accent-bg)");
+    expect(code.style.color).toBe("var(--accent)");
+  });
+});
+
 describe("DocMarkdown (untrusted repo docs)", () => {
   it("shows raw HTML as text, loads no image and filters link schemes", () => {
     const doc = [

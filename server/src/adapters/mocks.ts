@@ -257,6 +257,8 @@ export interface MockGitOptions {
   pathLog?: GitPathCommit[];
   /** Paths `listMarkdownFiles()` returns (any sha). */
   markdownFiles?: string[];
+  /** Paths `listFiles()` returns (any sha); defaults to the keys of `blobs`. */
+  fileList?: string[];
   /**
    * `readBlob()` results keyed by path (any sha): a string = UTF-8 text, or a
    * non-ok kind. Missing path → `not_found`; text over `maxBytes` → `too_large`.
@@ -331,6 +333,9 @@ export class MockGitClient implements GitClient {
   }
   async listMarkdownFiles(): Promise<string[]> {
     return [...(this.opts.markdownFiles ?? [])];
+  }
+  async listFiles(): Promise<string[]> {
+    return [...(this.opts.fileList ?? Object.keys(this.opts.blobs ?? {}))];
   }
   public resolvedBranches: string[] = [];
   async resolveBranch(_repo: RepoRef, branch: string): Promise<string | null> {

@@ -239,6 +239,22 @@ describe('SimpleGitClient project-context reads (M5: listMarkdownFiles / resolve
     expect(await client.listMarkdownFiles(ref, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toEqual([]);
   });
 
+  it('listFiles (M5 onboarding) lists every regular blob byte-exact, Cyrillic unquoted, symlink excluded', async () => {
+    const files = await client.listFiles(ref, sha);
+    expect(files).toContain('docs/архітектура.md');
+    expect(files).toContain('docs/notes.txt');
+    expect(files).toContain('docs/[x].md');
+    expect(files).not.toContain('specs/link.md');
+    expect(files.some((f) => f.startsWith('"'))).toBe(false);
+    expect(files).toHaveLength(9);
+  });
+
+  it('listFiles returns [] for a non-sha ref or an unknown sha', async () => {
+    expect(await client.listFiles(ref, 'HEAD')).toEqual([]);
+    expect(await client.listFiles(ref, '--output=x')).toEqual([]);
+    expect(await client.listFiles(ref, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toEqual([]);
+  });
+
   it('readBlob reads UTF-8 text, including a Cyrillic path', async () => {
     expect(await client.readBlob(ref, sha, 'specs/a.md', 65536)).toEqual({ kind: 'ok', text: '# A\n' });
     expect(await client.readBlob(ref, sha, 'docs/архітектура.md', 65536)).toEqual({ kind: 'ok', text: '# Архітектура\n' });

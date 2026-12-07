@@ -11,6 +11,13 @@ export const s = {
     background: "var(--bg-hover)",
     color: "var(--accent-text)",
   } satisfies CSSProperties,
+  codeAccent: {
+    fontSize: "0.92em",
+    padding: "1px 6px",
+    borderRadius: 4,
+    background: "var(--accent-bg)",
+    color: "var(--accent)",
+  } satisfies CSSProperties,
   pre: {
     margin: "0 0 12px",
     padding: 12,

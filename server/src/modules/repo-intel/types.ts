@@ -174,4 +174,10 @@ export interface RepoIntel {
     opts?: { exclude?: string[] },
   ): Promise<string[]>;
   getCriticalPaths(repoId: string): Promise<string[][]>;
+  /**
+   * M5 onboarding tour facts: files with indexed HTTP endpoints
+   * ("METHOD /path"), highest-ranked first, at most `limit` files.
+   * `[]` when the flag is off or nothing is indexed.
+   */
+  getEndpoints(repoId: string, limit: number): Promise<Array<{ file: string; endpoints: string[] }>>;
 }

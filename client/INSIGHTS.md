@@ -7,6 +7,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 ## What Works
 <!-- approaches and solutions that worked here -->
 - 2026-11-25 — A long file path in a flex header pushed the line range and copy button out of view → wrap it in a span with `minWidth:0; flex:1; overflow:hidden; whiteSpace:nowrap; textOverflow:ellipsis; direction:rtl; textAlign:left` and put the text in `<bdi dir="ltr">`, so it is cut at the START and `file.ts:3-6` stays visible; keep the icon in a `flexShrink:0` span (evidence: client/src/app/repos/[repoId]/conventions/_components/ConventionCard/styles.ts#locationWrap)
+- 2026-12-07 — RTL tests of a view that contains MermaidDiagram: mermaid cannot render in jsdom → `vi.mock("@/components/mermaid-diagram")` with a stub that renders the chart text and calls `onInvalid` for a marker string, so diagram-hidden / legend-hidden paths stay testable (evidence: client/src/app/repos/[repoId]/onboarding/_components/OnboardingTourView/OnboardingTourView.test.tsx)
 
 ## What Doesn't Work
 <!-- dead ends and antipatterns, with why — the most valuable section -->
@@ -28,6 +29,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 - 2026-11-24 — `pnpm build` prints `Warning: Next.js inferred your workspace root, but it may not be correct` → harmless: repo has one lockfile per package (no workspace) by design; build still exits 0, don't chase it unless output tracing breaks (fix then: `outputFileTracingRoot` in next.config) (evidence: client/next.config.mjs, AGENTS.md#Packages)
 - 2026-11-28 — RTL tests: `@testing-library/user-event` is NOT a client dependency (the react-testing-library skill assumes it) → use `fireEvent.click` from `@testing-library/react`, don't add the package for one test (evidence: client/package.json, client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx)
 - 2026-12-06 — react-markdown 9 without rehype-raw turns block-level raw HTML into a bare text node directly under the wrapper div, so RTL `getByText('<script>…')` finds nothing → assert escaped HTML with `container.textContent` plus `querySelector('script') === null` (evidence: client/src/components/doc-markdown/DocMarkdown.test.tsx)
+- 2026-12-07 — Styling Mermaid 11 flowcharts to a design: classDef values are comma-separated (no font stacks) and edge-label text shares `nodeTextColor`, but classDef `rx:6px,ry:6px` does round rect nodes → put fonts/spacing/curve/colours in `mermaid.initialize` (themeVariables + a fixed client `themeCSS` for `.edgeLabel`), re-pass the full config every render (initialize resets to defaults), and remember LR charts with edge labels get ~2× wider (labels become dagre ranks) (evidence: client/src/app/repos/[repoId]/onboarding/_components/ArchitectureBody/constants.ts#DIAGRAM_LOOK, client/src/components/mermaid-diagram/helpers.ts#mermaidConfig)
 
 ## Recurring Errors & Fixes
 <!-- error message → fix -->

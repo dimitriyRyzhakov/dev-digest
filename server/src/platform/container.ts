@@ -52,6 +52,11 @@ import { PullLookupService } from '../modules/pulls/service.js';
 import { RunQueryService } from '../modules/reviews/run-query.service.js';
 import { ProjectContextRepository } from '../modules/project-context/repository.js';
 import { ProjectContextService } from '../modules/project-context/service.js';
+import { OnboardingRepository } from '../modules/onboarding/repository.js';
+import { OnboardingService } from '../modules/onboarding/service.js';
+import { ONBOARDING_JOB_KIND, ONBOARDING_LIMITS } from '../modules/onboarding/constants.js';
+import { loadPromptTemplate } from './prompts.js';
+import { wrapUntrusted } from './prompt.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
@@ -112,6 +117,7 @@ export class Container {
   private _pullLookupService?: PullLookupService;
   private _runQueryService?: RunQueryService;
   private _projectContextService?: ProjectContextService;
+  private _onboardingService?: OnboardingService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -268,6 +274,42 @@ export class Container {
       });
     }
     return this._projectContextService;
+  }
+
+  /**
+   * Onboarding tour (M5): stored tour, generation request, and the
+   * `onboarding-generate` job body (one model call). The job's `done` is
+   * swallowed here — nobody awaits it (server/INSIGHTS 2026-11-19).
+   */
+  get onboardingService(): OnboardingService {
+    return (this._onboardingService ??= new OnboardingService({
+      store: new OnboardingRepository(this.db),
+      git: {
+        listFiles: (repo, sha) => this.git.listFiles(repo, sha),
+        readBlob: (repo, sha, path, maxBytes) => this.git.readBlob(repo, sha, path, maxBytes),
+      },
+      intel: {
+        getIndexState: (repoId) => this.repoIntel.getIndexState(repoId),
+        getTopFilesByRank: (repoId, n) => this.repoIntel.getTopFilesByRank(repoId, n),
+        getCriticalPaths: (repoId) => this.repoIntel.getCriticalPaths(repoId),
+        getEndpoints: (repoId, limit) => this.repoIntel.getEndpoints(repoId, limit),
+      },
+      tokens: { count: (text) => this.tokenizer.count(text) },
+      resolveModel: async (workspaceId) =>
+        (await getFeatureModelOverride(this, workspaceId, 'onboarding')) ??
+        defaultFeatureModel('onboarding'),
+      llm: (provider) => this.llm(provider),
+      systemPrompt: () => loadPromptTemplate('onboarding.system.md'),
+      wrap: wrapUntrusted,
+      jobs: {
+        enqueue: async (workspaceId, payload) => {
+          const job = await this.jobs.enqueue(workspaceId, ONBOARDING_JOB_KIND, payload);
+          job.done.catch(() => {});
+          return { id: job.id };
+        },
+      },
+      timeoutMs: ONBOARDING_LIMITS.modelTimeoutMs,
+    }));
   }
 
   /** Token counter (js-tiktoken) for the repo-map budget search. */

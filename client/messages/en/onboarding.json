@@ -1,19 +1,94 @@
 {
-  "title": "Onboarding Tour",
-  "sections": "Sections",
-  "sectionCount": "{count} sections",
-  "regenerate": "Regenerate",
-  "regenerating": "Regenerating…",
-  "unknownError": "Unknown error",
-  "generate": {
-    "title": "Generate onboarding tour",
-    "body": "DevDigest indexes the repo and specs, then writes a 5-section guided tour: overview, architecture, key modules, getting started, and conventions & gotchas.",
-    "cta": "Generate onboarding tour",
-    "generating": "Generating…"
+  "crumb": "Onboarding Tour",
+  "heading": "Onboarding for <accent>{name}</accent>",
+  "meta": {
+    "files": "Generated from index of {count, plural, one {# file} other {# files}}",
+    "refreshed": "last refreshed {when}"
   },
-  "loadError": {
-    "title": "Couldn’t load the onboarding tour"
+  "dropped": "{count, plural, one {# item} other {# items}} dropped as unverified",
+  "unknownReason": "unknown reason",
+  "actions": {
+    "generate": "Generate tour",
+    "regenerate": "Regenerate",
+    "generating": "Generating…",
+    "retry": "Retry",
+    "share": "Share link",
+    "copied": "Copied"
   },
+  "toc": {
+    "title": "On this page"
+  },
+  "sections": {
+    "architecture": "Architecture overview",
+    "critical_paths": "Critical paths",
+    "run_locally": "How to run locally",
+    "reading_path": "Guided reading path",
+    "first_tasks": "First tasks"
+  },
+  "card": {
+    "copyLink": "Copy link to {section}",
+    "linkCopied": "Link copied",
+    "collapse": "Collapse {section}",
+    "expand": "Expand {section}",
+    "incomplete": "index incomplete: {reason}",
+    "modelRequired": "This section needs the model's answer; a skeleton tour has none."
+  },
+  "empty": {
+    "architecture": "No architecture overview for this repository.",
+    "critical_paths": "No critical paths found in the index.",
+    "run_locally": "No README, manifest, compose file or Makefile to build run steps from.",
+    "reading_path": "No ranked files to build a reading path from.",
+    "first_tasks": "No first tasks suggested."
+  },
+  "architecture": {
+    "stack": "Stack",
+    "topLevel": "Top-level folders",
+    "legendLabel": "Diagram legend",
+    "legend": {
+      "entry": "entry",
+      "layer": "layer",
+      "external": "external service"
+    },
+    "textAlternative": "Diagram description: {text}"
+  },
+  "open": "Open",
+  "openLabel": "Open {path} on GitHub",
+  "run": {
+    "copyLabel": "Copy step {n}",
+    "copied": "Copied"
+  },
+  "tasks": {
+    "complexity": {
+      "low": "Low complexity",
+      "medium": "Medium complexity",
+      "high": "High complexity"
+    }
+  },
+  "states": {
+    "loadError": "Couldn’t load the onboarding tour",
+    "empty": {
+      "title": "No tour yet",
+      "body": "Generate a five-part tour of this repository: architecture, critical paths, how to run it, what to read first and first tasks. It makes one model call."
+    },
+    "notIndexed": {
+      "title": "This repository is not indexed yet",
+      "body": "The tour is built from the repository index. Run Resync to index it, then generate the tour.",
+      "resync": "Resync",
+      "resyncing": "Indexing…",
+      "resyncFailed": "Couldn’t start indexing: {message}"
+    },
+    "generating": {
+      "title": "Generating…",
+      "body": "The tour is being written. This page updates when it is ready."
+    }
+  },
+  "banner": {
+    "running": "Generating a new tour… The current tour stays until it finishes.",
+    "failed": "The last generation failed: {reason}",
+    "skeleton": "Skeleton tour: {reason}. The sections hold facts from the index without model text.",
+    "stale": "The index was updated after this tour was generated"
+  },
+  "generateError": "Couldn’t start generation: {message}",
   "addRepo": {
     "brand": "DevDigest",
     "close": "Close",

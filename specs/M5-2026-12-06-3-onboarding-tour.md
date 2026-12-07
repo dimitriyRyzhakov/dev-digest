@@ -1,6 +1,6 @@
 # Spec: Onboarding Tour — a five-part guided tour of an unfamiliar repository
 Spec ID: SPEC-2026-12-06-3
-Status: approved
+Status: implemented
 Milestone: M5
 Packages: server, client
 Supersedes: —

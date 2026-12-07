@@ -358,6 +358,16 @@ export class SimpleGitClient implements GitClient {
    * Returns `[]` on refusal or ANY git failure; never throws.
    */
   async listMarkdownFiles(repo: RepoRef, sha: string): Promise<string[]> {
+    return (await this.listFiles(repo, sha)).filter((path) => path.toLowerCase().endsWith('.md'));
+  }
+
+  /**
+   * M5 onboarding tour — every regular-blob path at commit `sha`. Same
+   * `ls-tree -r -z` parse as `listMarkdownFiles`: byte-exact non-ASCII paths,
+   * symlinks (120000), submodules and trees dropped. `[]` on refusal or ANY
+   * git failure; never throws.
+   */
+  async listFiles(repo: RepoRef, sha: string): Promise<string[]> {
     if (!SHA_RE.test(sha)) return [];
     try {
       const raw = await this.git(repo).raw(['ls-tree', '-r', '-z', '--full-tree', sha]);
@@ -365,8 +375,7 @@ export class SimpleGitClient implements GitClient {
       for (const entry of raw.split('\0')) {
         const m = entry.match(/^(\d{6}) blob [0-9a-f]{40,64}\t(.+)$/s);
         if (!m || (m[1] !== '100644' && m[1] !== '100755')) continue;
-        const path = m[2]!;
-        if (path.toLowerCase().endsWith('.md')) out.push(path);
+        out.push(m[2]!);
       }
       return out;
     } catch {

@@ -15,9 +15,20 @@ import { s } from "./styles";
 
 const LINK_REL = "noopener noreferrer nofollow";
 
-export function DocMarkdown({ children }: { children?: string | null }) {
+/**
+ * `codeTone` (opt-in): "accent" renders inline code as accent-blue monospace on
+ * a faint blue chip (onboarding tour prose); default keeps the grey chip.
+ */
+export function DocMarkdown({
+  children,
+  codeTone = "default",
+}: {
+  children?: string | null;
+  codeTone?: "default" | "accent";
+}) {
   const t = useTranslations("context");
   if (!children) return null;
+  const codeStyle = codeTone === "accent" ? s.codeAccent : s.code;
   return (
     <div className="dd-md" style={s.root}>
       <ReactMarkdown
@@ -39,7 +50,7 @@ export function DocMarkdown({ children }: { children?: string | null }) {
           p: ({ children }) => <p style={s.p}>{children}</p>,
           pre: ({ children }) => <pre style={s.pre}>{children}</pre>,
           code: ({ children }) => (
-            <code className="mono" style={s.code}>
+            <code className="mono" style={codeStyle}>
               {children}
             </code>
           ),

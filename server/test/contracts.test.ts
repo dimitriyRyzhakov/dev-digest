@@ -9,7 +9,7 @@ import {
   SmartDiff,
   SmartDiffRole,
   Conformance,
-  Onboarding,
+  OnboardingTour,
   EvalRun,
   MemoryItem,
   RunTrace,
@@ -150,11 +150,12 @@ describe('AI contracts parse fixtures', () => {
         completeness_pct: 80,
       }),
     ).not.toThrow();
-    expect(() =>
-      Onboarding.parse({
+    // M5: the pre-feature onboarding shape no longer parses (AC-10 → "no tour yet").
+    expect(
+      OnboardingTour.safeParse({
         sections: [{ kind: 'architecture', title: 'T', body: 'b', links: [] }],
-      }),
-    ).not.toThrow();
+      }).success,
+    ).toBe(false);
     expect(() =>
       EvalRun.parse({
         recall: 0.82,

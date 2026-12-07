@@ -81,6 +81,7 @@ flowchart TB
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
+    onboarding["onboarding (M5)<br/>/repos/:id/onboarding · /repos/:id/onboarding/generate"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
@@ -214,6 +215,22 @@ Tables: `project_doc_scans`, `agent_doc_attachments`, `skill_doc_attachments`. T
 `project_context` entries and `project_context_unavailable`. Details (scan, limits, run flow, prompt):
 [docs/project-context.md](docs/project-context.md). Spec:
 [../specs/M5-2026-12-06-2-project-context.md](../specs/M5-2026-12-06-2-project-context.md).
+
+## Onboarding tour (M5)
+
+`modules/onboarding/` builds a five-section tour of a repo (architecture, critical paths, run locally,
+reading path, first tasks) as a background job: deterministic facts from the repo-intel index and git,
+one `onboarding` feature-model call, then code grounds every path and command against the sent files.
+Without a usable model result it stores a skeleton built from the facts.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/repos/:id/onboarding` | `OnboardingTourState` (`tour`, `index`, `generation`); DB only; 404 outside the workspace |
+| POST | `/repos/:id/onboarding/generate` | `OnboardingGenerateResult`; 202 `accepted` / `running`, 200 `not_indexed`; 3/min |
+
+Table `onboarding` (+ `last_error`, `last_error_at`). Details (flow, modes, grounding, trust model):
+[docs/onboarding-tour.md](docs/onboarding-tour.md). Spec:
+[../specs/M5-2026-12-06-3-onboarding-tour.md](../specs/M5-2026-12-06-3-onboarding-tour.md).
 
 ## Review context (non-obvious)
 

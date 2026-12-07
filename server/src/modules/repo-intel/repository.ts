@@ -557,6 +557,40 @@ export class RepoIntelRepository {
     }));
   }
 
+  /**
+   * Files with at least one indexed HTTP endpoint (onboarding tour facts),
+   * highest-ranked file first, then by path; at most `limit` files. The jsonb
+   * array is read defensively: non-string entries are dropped.
+   */
+  async getEndpointFiles(
+    repoId: string,
+    limit: number,
+  ): Promise<Array<{ file: string; endpoints: string[] }>> {
+    if (limit <= 0) return [];
+    const rows = await this.db
+      .select({ filePath: t.fileFacts.filePath, endpoints: t.fileFacts.endpoints })
+      .from(t.fileFacts)
+      .leftJoin(
+        t.fileRank,
+        and(eq(t.fileRank.repoId, t.fileFacts.repoId), eq(t.fileRank.filePath, t.fileFacts.filePath)),
+      )
+      .where(
+        and(
+          eq(t.fileFacts.repoId, repoId),
+          // CASE, not AND: Postgres does not promise short-circuit evaluation.
+          sql`(CASE WHEN jsonb_typeof(${t.fileFacts.endpoints}) = 'array' THEN jsonb_array_length(${t.fileFacts.endpoints}) ELSE 0 END) > 0`,
+        ),
+      )
+      .orderBy(sql`${t.fileRank.rank} DESC NULLS LAST`, asc(t.fileFacts.filePath))
+      .limit(limit);
+    return rows.map((r) => ({
+      file: r.filePath,
+      endpoints: Array.isArray(r.endpoints)
+        ? r.endpoints.filter((e): e is string => typeof e === 'string')
+        : [],
+    }));
+  }
+
   /** Repo-map cache read by PK. */
   async getRepoMapCache(
     repoId: string,

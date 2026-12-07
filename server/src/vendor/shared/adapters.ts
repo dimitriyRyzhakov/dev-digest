@@ -261,6 +261,12 @@ export interface GitClient {
    */
   listMarkdownFiles(repo: RepoRef, sha: string): Promise<string[]>;
   /**
+   * Every regular-blob path tracked at commit `sha` (`ls-tree -r -z`, so
+   * non-ASCII paths come back unquoted and byte-exact). Symlinks and submodules
+   * are excluded. Any git failure returns `[]`; never throws.
+   */
+  listFiles(repo: RepoRef, sha: string): Promise<string[]>;
+  /**
    * Commit sha at the tip of `branch` (tried as `origin/<branch>`, then
    * `<branch>`). A ref that is not a plain branch name, or a missing branch,
    * returns `null`; never throws.

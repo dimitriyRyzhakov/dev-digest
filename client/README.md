@@ -26,6 +26,7 @@ flowchart TD
   ROOT["/"] -->|"useRepos → GET /repos"| PULLS["/repos/:repoId/pulls<br/>PR list"]
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
+  TOUR["/repos/:repoId/onboarding<br/>onboarding tour"] -->|"GET /repos/:id/onboarding<br/>POST /repos/:id/onboarding/generate"| API
 
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · … · skills)"]
   SKILLS["/skills<br/>Skills Lab grid"] --> SKILL["/skills/:id · /skills/new · /skills/import<br/>list + inline editor / import"]
@@ -91,6 +92,14 @@ review findings inline. Details: [docs/smart-diff-files-changed.md](docs/smart-d
   `useContextFiles` / `useReindexContext` hooks.
 
 Server side: [../server/docs/project-context.md](../server/docs/project-context.md).
+
+## Onboarding tour (M5)
+
+`/repos/:repoId/onboarding` (sidebar item "Onboarding Tour") shows the five-section tour with a table of
+contents, collapsible section cards, banners for stale or failed generations, and a Generate / Regenerate
+action. `useOnboardingTour` polls every 2 s while a generation runs. Model-written Mermaid is hidden when it
+fails to render. Code: `src/app/repos/[repoId]/onboarding/_components/OnboardingTourView/`; hooks:
+`src/lib/hooks/onboarding.ts`. Server side: [../server/docs/onboarding-tour.md](../server/docs/onboarding-tour.md).
 
 ## Blast radius on Overview (M4)
 
