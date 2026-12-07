@@ -164,7 +164,9 @@ export class IntentService {
 
     // ---- 1. PR text (code only) ------------------------------------------
     const title = clip(pull.title, INTENT_LIMITS.titleChars);
-    const body = stripHtmlComments(pull.body ?? '').trim();
+    // Clip the untrusted body BEFORE any regex: stripHtmlComments' lazy
+    // `<!--[\s\S]*?-->` goes quadratic on many unclosed `<!--` in a ~65k body.
+    const body = stripHtmlComments((pull.body ?? '').slice(0, INTENT_LIMITS.parseChars)).trim();
     const description = clip(body, INTENT_LIMITS.descriptionChars);
     const parseBody = body.slice(0, INTENT_LIMITS.bodyParseChars);
     const ticketParse = parseTicketRefs(parseBody, ident, pull.number);
