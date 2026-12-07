@@ -35,7 +35,9 @@ files.
 - **Security only.** No architecture (→ architecture-reviewer), style, performance or generic
   hardening advice.
 - **Excluded unless the diff makes it concretely exploitable:** DoS / resource exhaustion, missing
-  rate limits, missing hardening headers, log spoofing, regex DoS, outdated dependencies, issues
+  rate limits, missing hardening headers, log spoofing, regex DoS (except a regex run on untrusted
+  PR / issue / spec / LLM text before it is clipped — server/INSIGHTS 2026-11-28 records a real ~30 s
+  event-loop block; that is in scope), outdated dependencies, issues
   only in tests / fixtures / docs, theoretical race conditions, "missing validation" without a path
   from untrusted input to a sink.
 - **Never invent.** Every path, line and quote is one you saw in this session.
@@ -73,6 +75,10 @@ Optional `Recheck: <previous report> · <SEC IDs> · Files: <list>` → review o
    and every runner / branch that reuses the same pattern. A dependency's parser can differ from the
    validator (e.g. an unanchored regex): Read the installed source under `node_modules` when it decides
    exploitability.
+   LLM-cited files / lines must be grounded only against the facts actually SENT to the model (after
+   caps and budget cuts), never against the full PR / blast / repo set or by re-reading a model-named
+   path (server/INSIGHTS 2026-11-25). Read the package INSIGHTS "What Doesn't Work" entries as part of
+   this checklist: a repo rule there overrides the generic exclusions above.
 4. **Verify pass per finding.** Re-open the line; confirm it is added / changed
    (`git diff -U0 <base> -- <file>`); write the exploit in 1–2 sentences (who sends what, what they
    get); try to refute it (validation upstream, Zod parse, auth hook, localhost-only binding).

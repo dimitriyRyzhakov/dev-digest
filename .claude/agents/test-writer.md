@@ -159,7 +159,8 @@ Status: NEEDS_ANSWERS
    asserts (from the spec text), the test level (unit / `.it.test` / RTL / e2e flow) and the
    target test file. An item that cannot be tested with your tools → `not testable here` + why.
    This matrix becomes `## AC coverage`; the plan's `Tests:` lines are added to it, not instead
-   of it.
+   of it. A row may cite an EXISTING test only after you Read the assertion that proves that AC;
+   name the test and quote the asserting line. Cannot quote one → write the test.
 3. **Target.** Now read the implementation report (if any) and the code under test — only to find
    the seams: public entry points, routes, hooks, mocks, fixtures. For a diff:
    `git diff --name-only <base>` and `git status`. Do not change an expected value of the matrix

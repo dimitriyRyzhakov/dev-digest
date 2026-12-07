@@ -106,6 +106,10 @@ Status: NEEDS_ANSWERS
    `<pkg>/README.md`; the spec, the spec it `Supersedes:` (context only), and `README.md#roadmap`
    when a milestone is named. Local image files listed under the spec's `Designs:` → Read them for
    the client steps (component states, inventory); Figma links are spec-creator's job, not yours.
+   Every client step built from a frame states, per frame: which container holds each new element
+   (inside which card / under which divider), whether a section label sits inside or above its card,
+   alignment of meta / action rows, item shape (width hugs content or fills the column, separate
+   segments), and focused / highlighted states. UI smoke compares against these lines.
    Glob `.claude/work/*/` — a slug that already exists → write `Revision of: <path>` in the header
    or pick a new slug.
 2. **Requirements check** (before any step). List every acceptance criterion of the spec as

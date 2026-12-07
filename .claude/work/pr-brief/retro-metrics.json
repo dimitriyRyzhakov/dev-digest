@@ -1,0 +1,1883 @@
+{
+  "slug": "pr-brief",
+  "kind": "sdd",
+  "sessions": [
+    {
+      "id": "113b8c38-bfa4-490e-af90-3ee28815ffa3",
+      "start": "2026-12-07T02:11:23.303Z",
+      "end": "2026-12-07T07:29:48.189Z",
+      "agents": 2
+    },
+    {
+      "id": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "start": "2026-12-07T07:31:34.235Z",
+      "end": "2026-12-07T10:10:49.473Z",
+      "agents": 16
+    }
+  ],
+  "wallMs": 28766170,
+  "userWaitMs": 9429228,
+  "tokens": {
+    "main": {
+      "input": 448,
+      "cacheWrite": 1433284,
+      "cacheRead": 49462074,
+      "output": 126907,
+      "thinking": 18549,
+      "total": 51022713
+    },
+    "agents": {
+      "input": 908,
+      "cacheWrite": 2269471,
+      "cacheRead": 43902222,
+      "output": 344875,
+      "thinking": 59804,
+      "total": 46517476
+    },
+    "total": 97540189
+  },
+  "mainCacheSpikes": [
+    {
+      "at": "2026-12-07T04:51:53.977Z",
+      "cacheWrite": 133922
+    },
+    {
+      "at": "2026-12-07T07:25:58.011Z",
+      "cacheWrite": 154350
+    },
+    {
+      "at": "2026-12-07T10:02:06.330Z",
+      "cacheWrite": 311963
+    },
+    {
+      "at": "2026-12-07T10:02:23.481Z",
+      "cacheWrite": 334220
+    }
+  ],
+  "mainBigResults": [
+    {
+      "tool": "Read",
+      "chars": 20364,
+      "target": "/Users/dmytro/WebstormProjects/dev-digest/INSIGHTS.md"
+    },
+    {
+      "tool": "Read",
+      "chars": 50054,
+      "target": "/Users/dmytro/.claude/projects/-Users-dmytro-WebstormProjects-dev-digest/69a27c3…"
+    }
+  ],
+  "forkSessions": [],
+  "duplicateAgentCopies": 0,
+  "agents": [
+    {
+      "order": 1,
+      "sessionId": "113b8c38-bfa4-490e-af90-3ee28815ffa3",
+      "agentId": "add6f40c57b14ce66",
+      "type": "spec-creator",
+      "description": "PR Brief spec — question round",
+      "model": "claude-opus-5-5",
+      "background": false,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T02:11:59.323Z",
+      "endedAt": "2026-12-07T02:19:56.892Z",
+      "wallMs": 477569,
+      "activeMs": 219541,
+      "runs": 2,
+      "status": "completed",
+      "promptChars": 6208,
+      "prompt": "Feature spec for DevDigest: \"PR Brief (Why + Risk Brief) on the PR Overview tab\". Slug: pr-brief. Today: 2026-12-07. IMP…",
+      "resumes": [
+        {
+          "at": "2026-12-07T02:18:22.475Z",
+          "summary": "Answers round 1, write draft"
+        }
+      ],
+      "reported": {
+        "tokens": 85314,
+        "toolUses": 35,
+        "durationMs": 219541
+      },
+      "usage": {
+        "input": 38,
+        "cacheWrite": 151957,
+        "cacheRead": 758543,
+        "output": 23553,
+        "thinking": 4915,
+        "messages": 16,
+        "total": 934091,
+        "cacheHitRate": 0.833
+      },
+      "toolUses": 36,
+      "byTool": {
+        "Read": 11,
+        "Grep": 16,
+        "Glob": 7,
+        "Write": 1,
+        "SubagentHandback": 1
+      },
+      "errors": 0,
+      "errorSamples": {},
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 20364,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/INSIGHTS.md"
+        }
+      ],
+      "cacheSpikes": 1
+    },
+    {
+      "order": 2,
+      "sessionId": "113b8c38-bfa4-490e-af90-3ee28815ffa3",
+      "agentId": "ac096659be0b5cd97",
+      "type": "implementation-planner",
+      "description": "Plan PR Brief implementation",
+      "model": "claude-opus-5-5",
+      "background": false,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T02:24:09.060Z",
+      "endedAt": "2026-12-07T07:27:33.950Z",
+      "wallMs": 18204890,
+      "activeMs": null,
+      "runs": 3,
+      "status": "completed",
+      "promptChars": 3148,
+      "prompt": "Plan the implementation of the approved spec specs/M5-2026-12-07-pr-brief.md (SPEC-2026-12-07, Status: approved). Slug: …",
+      "resumes": [
+        {
+          "at": "2026-12-07T04:51:53.977Z",
+          "summary": "Resume planner after rate limit"
+        },
+        {
+          "at": "2026-12-07T07:26:02.065Z",
+          "summary": "User answers, finalize plan"
+        }
+      ],
+      "reported": {
+        "tokens": null,
+        "toolUses": null,
+        "durationMs": null
+      },
+      "usage": {
+        "input": 48,
+        "cacheWrite": 396079,
+        "cacheRead": 1529179,
+        "output": 41419,
+        "thinking": 8056,
+        "messages": 22,
+        "total": 1966725,
+        "cacheHitRate": 0.794
+      },
+      "toolUses": 43,
+      "byTool": {
+        "Read": 25,
+        "Glob": 4,
+        "Grep": 12,
+        "SubagentHandback": 2
+      },
+      "errors": 1,
+      "errorSamples": {
+        "Search failed — ripgrep rejected the pattern, glob, or file type without searching: rg: er…": 1
+      },
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 21895,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/specs/M5-2026-12-07-pr-brief.md"
+        },
+        {
+          "tool": "Read",
+          "chars": 20287,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/intent/service.ts"
+        }
+      ],
+      "cacheSpikes": 2
+    },
+    {
+      "order": 3,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a7a99b93e8c1876ef",
+      "type": "implementer",
+      "description": "Implement slice A server",
+      "model": "claude-opus-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:31:54.170Z",
+      "endedAt": "2026-12-07T07:39:35.050Z",
+      "wallMs": 460880,
+      "activeMs": 459623,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 104,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Ledger: .claude/work/pr-brief/state.md · Slice: A · Verify: scoped",
+      "resumes": [],
+      "reported": {
+        "tokens": 212503,
+        "toolUses": 70,
+        "durationMs": 459623
+      },
+      "usage": {
+        "input": 118,
+        "cacheWrite": 208533,
+        "cacheRead": 8375947,
+        "output": 55888,
+        "thinking": 9822,
+        "messages": 58,
+        "total": 8640486,
+        "cacheHitRate": 0.976
+      },
+      "toolUses": 71,
+      "byTool": {
+        "Bash": 39,
+        "Read": 2,
+        "Edit": 19,
+        "Write": 10,
+        "SubagentHandback": 1
+      },
+      "errors": 5,
+      "errorSamples": {},
+      "guardBlocks": {
+        "implementer-guard · Bash · command word \\bRisk\\b\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word attachments\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word ^export\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word \\n uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1
+      },
+      "denials": {
+        "permission-rule": 4,
+        "automode-unavailable": 1
+      },
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 38856,
+          "target": "/Users/dmytro/.claude/projects/-Users-dmytro-WebstormProjects-dev-digest/69a27c3…"
+        },
+        {
+          "tool": "Read",
+          "chars": 33391,
+          "target": "/Users/dmytro/.claude/projects/-Users-dmytro-WebstormProjects-dev-digest/69a27c3…"
+        },
+        {
+          "tool": "Bash",
+          "chars": 23500,
+          "target": "cd /Users/dmytro/WebstormProjects/dev-digest/server/src/modules/intent && wc -l …"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 4,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "abbaa70d0f96be00c",
+      "type": "implementer",
+      "description": "Implement slice B client",
+      "model": "claude-opus-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:31:55.374Z",
+      "endedAt": "2026-12-07T07:41:17.331Z",
+      "wallMs": 561957,
+      "activeMs": 561920,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 146,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Ledger: .claude/work/pr-brief/state.md · Designs: .claude/work/pr-brief/designs/ ·…",
+      "resumes": [],
+      "reported": {
+        "tokens": 231301,
+        "toolUses": 132,
+        "durationMs": 561920
+      },
+      "usage": {
+        "input": 172,
+        "cacheWrite": 226775,
+        "cacheRead": 13093193,
+        "output": 66660,
+        "thinking": 9537,
+        "messages": 84,
+        "total": 13386800,
+        "cacheHitRate": 0.983
+      },
+      "toolUses": 133,
+      "byTool": {
+        "Bash": 48,
+        "Read": 14,
+        "Edit": 43,
+        "Skill": 1,
+        "Write": 26,
+        "SubagentHandback": 1
+      },
+      "errors": 7,
+      "errorSamples": {},
+      "guardBlocks": {
+        "implementer-guard · Bash · cd \"/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components\": use an explicit path (no ~, $, -, g…": 1,
+        "implementer-guard · Bash · command word \\\"brief\" uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word \\b\" uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word PrHistory,\\n' uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · open runs another command the guard cannot inspect; run the command directly.": 1,
+        "implementer-guard · Bash · command word \\n} uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1
+      },
+      "denials": {
+        "permission-rule": 6,
+        "automode-unavailable": 1
+      },
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 33445,
+          "target": "/Users/dmytro/.claude/projects/-Users-dmytro-WebstormProjects-dev-digest/69a27c3…"
+        },
+        {
+          "tool": "Bash",
+          "chars": 22903,
+          "target": "sed -n 1,200p /Users/dmytro/.claude/projects/-Users-dmytro-WebstormProjects-dev-…"
+        },
+        {
+          "tool": "Bash",
+          "chars": 20890,
+          "target": "cat specs/M5-2026-12-07-pr-brief.md"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 5,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a386591f4bd6bc4c8",
+      "type": "integration-checker",
+      "description": "Integration check pr-brief",
+      "model": "claude-haiku-5-5",
+      "background": false,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:41:23.089Z",
+      "endedAt": "2026-12-07T07:44:21.906Z",
+      "wallMs": 178817,
+      "activeMs": 262602,
+      "runs": 2,
+      "status": "completed",
+      "promptChars": 435,
+      "prompt": "Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Files: slice A → `## Files` of .claude/work/pr-brief/reports/implemente…",
+      "resumes": [
+        {
+          "at": "2026-12-07T07:42:54.986Z",
+          "summary": "Retry integration checks now"
+        }
+      ],
+      "reported": {
+        "tokens": 78330,
+        "toolUses": 49,
+        "durationMs": 262602
+      },
+      "usage": {
+        "input": 42,
+        "cacheWrite": 77508,
+        "cacheRead": 916990,
+        "output": 10709,
+        "thinking": 4226,
+        "messages": 19,
+        "total": 1005249,
+        "cacheHitRate": 0.922
+      },
+      "toolUses": 34,
+      "byTool": {
+        "Read": 5,
+        "Bash": 27,
+        "SubagentHandback": 2
+      },
+      "errors": 16,
+      "errorSamples": {
+        "Exit code 2 Oops! Something went wrong! :( ESLint: 9.39.5 You are linting \"src/vendor/shar…": 1
+      },
+      "guardBlocks": {
+        "readonly-bash-guard · Bash · pnpm --version is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 1,
+        "readonly-bash-guard · Bash · pnpm typecheck --silent is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 2
+      },
+      "denials": {
+        "automode-unavailable": 12,
+        "permission-rule": 3
+      },
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 32990,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/plan.md"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 6,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a35ad56df4de35c27",
+      "type": "architecture-reviewer",
+      "description": "Architecture review pr-brief",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:44:34.083Z",
+      "endedAt": "2026-12-07T07:46:02.959Z",
+      "wallMs": 88876,
+      "activeMs": 131294,
+      "runs": 2,
+      "status": "completed",
+      "promptChars": 144,
+      "prompt": "Slug: pr-brief · Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Plan: .claude/work/pr-brief/plan.md (INSIGHTS.md chang…",
+      "resumes": [
+        {
+          "at": "2026-12-07T07:45:33.095Z",
+          "summary": "Review files left unread"
+        }
+      ],
+      "reported": {
+        "tokens": 78952,
+        "toolUses": 52,
+        "durationMs": 131294
+      },
+      "usage": {
+        "input": 34,
+        "cacheWrite": 76794,
+        "cacheRead": 615252,
+        "output": 8656,
+        "thinking": 698,
+        "messages": 14,
+        "total": 700736,
+        "cacheHitRate": 0.889
+      },
+      "toolUses": 32,
+      "byTool": {
+        "Bash": 19,
+        "Read": 9,
+        "Grep": 2,
+        "SubagentHandback": 2
+      },
+      "errors": 7,
+      "errorSamples": {
+        "<tool_use_error>Error: No such tool available: Grep. Grep is not available in this session…": 2
+      },
+      "guardBlocks": {
+        "readonly-bash-guard · Bash · `*` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 1,
+        "readonly-bash-guard · Bash · `\\` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 2,
+        "readonly-bash-guard · Bash · git diff flag --no-index is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1,
+        "readonly-bash-guard · Bash · git grep flag --untracked is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1
+      },
+      "denials": {
+        "permission-rule": 5
+      },
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 7,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "af0a0637410489610",
+      "type": "security-reviewer",
+      "description": "Security review pr-brief",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:44:35.331Z",
+      "endedAt": "2026-12-07T07:46:07.037Z",
+      "wallMs": 91706,
+      "activeMs": 134562,
+      "runs": 2,
+      "status": "completed",
+      "promptChars": 106,
+      "prompt": "Slug: pr-brief · Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 (INSIGHTS.md change is unrelated, skip it)",
+      "resumes": [
+        {
+          "at": "2026-12-07T07:45:29.393Z",
+          "summary": "Review files left unread"
+        }
+      ],
+      "reported": {
+        "tokens": 66888,
+        "toolUses": 35,
+        "durationMs": 134562
+      },
+      "usage": {
+        "input": 24,
+        "cacheWrite": 65360,
+        "cacheRead": 332563,
+        "output": 5885,
+        "thinking": 333,
+        "messages": 9,
+        "total": 403832,
+        "cacheHitRate": 0.836
+      },
+      "toolUses": 26,
+      "byTool": {
+        "Bash": 9,
+        "Read": 14,
+        "SubagentHandback": 2,
+        "Grep": 1
+      },
+      "errors": 2,
+      "errorSamples": {
+        "<tool_use_error>Error: No such tool available: Grep. Grep is not available in this session…": 1
+      },
+      "guardBlocks": {
+        "readonly-bash-guard · Bash · grep is not on the read-only allowlist (cd, git diff|log|show|status|ls-files|rev-parse|grep|blame, ls, cat, head, tail, wc, pnpm, npm, node…": 1
+      },
+      "denials": {
+        "permission-rule": 1
+      },
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 8,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a2a00d44b4756916b",
+      "type": "test-writer",
+      "description": "Write tests pr-brief",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:46:14.040Z",
+      "endedAt": "2026-12-07T07:51:41.193Z",
+      "wallMs": 327153,
+      "activeMs": 327037,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 312,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Reports: .claude/work/pr-brief/re…",
+      "resumes": [],
+      "reported": {
+        "tokens": 182294,
+        "toolUses": 88,
+        "durationMs": 327037
+      },
+      "usage": {
+        "input": 90,
+        "cacheWrite": 178120,
+        "cacheRead": 6019782,
+        "output": 31211,
+        "thinking": 4881,
+        "messages": 44,
+        "total": 6229203,
+        "cacheHitRate": 0.971
+      },
+      "toolUses": 89,
+      "byTool": {
+        "Read": 25,
+        "Bash": 33,
+        "Edit": 29,
+        "Write": 1,
+        "SubagentHandback": 1
+      },
+      "errors": 9,
+      "errorSamples": {
+        "Exit code 128 test/project-context.it.test.ts-361- const foreignRepo = await createRepo({ …": 1
+      },
+      "guardBlocks": {
+        "test-writer-guard · Bash · `\\` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 3,
+        "test-writer-guard · Bash · cd needs exactly one literal path inside the repository.": 1,
+        "test-writer-guard · Bash · grep is not on the test-writer allowlist (cd, read-only git, ls, cat, head, tail, wc, pnpm/npm test|typecheck|lint:arch, vitest, eslint) — w…": 2,
+        "test-writer-guard · Bash · cut is not on the test-writer allowlist (cd, read-only git, ls, cat, head, tail, wc, pnpm/npm test|typecheck|lint:arch, vitest, eslint) — wr…": 1,
+        "test-writer-guard · Bash · `$` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 1
+      },
+      "denials": {
+        "permission-rule": 8
+      },
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 32990,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/plan.md"
+        },
+        {
+          "tool": "Read",
+          "chars": 21895,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/specs/M5-2026-12-07-pr-brief.md"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 9,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a79a65dfac18d44b1",
+      "type": "implementer",
+      "description": "Fix UI smoke U1–U8",
+      "model": "claude-opus-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T07:57:03.062Z",
+      "endedAt": "2026-12-07T08:02:21.547Z",
+      "wallMs": 318485,
+      "activeMs": 318255,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 488,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Designs: .claude/work/pr-brief/designs/ Fix: .claude/work/pr-brief/reports/ui-smok…",
+      "resumes": [],
+      "reported": {
+        "tokens": 148323,
+        "toolUses": 79,
+        "durationMs": 318255
+      },
+      "usage": {
+        "input": 96,
+        "cacheWrite": 145386,
+        "cacheRead": 5073553,
+        "output": 32464,
+        "thinking": 7286,
+        "messages": 47,
+        "total": 5251499,
+        "cacheHitRate": 0.972
+      },
+      "toolUses": 80,
+      "byTool": {
+        "Bash": 31,
+        "Read": 9,
+        "Edit": 38,
+        "Write": 1,
+        "SubagentHandback": 1
+      },
+      "errors": 7,
+      "errorSamples": {},
+      "guardBlocks": {
+        "implementer-guard · Bash · cd \"/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components\": use an explicit path (no ~, $, -, g…": 1,
+        "implementer-guard · Bash · cd '/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components': use an explicit path (no ~, $, -, g…": 1,
+        "implementer-guard · Bash · command word IntentCard\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word meta\\? uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word \\n','import uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word ] uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word Providers\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1
+      },
+      "denials": {
+        "permission-rule": 7
+      },
+      "bigResults": [
+        {
+          "tool": "Bash",
+          "chars": 24649,
+          "target": "cd /Users/dmytro/WebstormProjects/dev-digest/client && D='src/app/repos/[repoId]…"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 10,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a0b5e87fe646c0a3b",
+      "type": "architecture-reviewer",
+      "description": "Arch recheck fix-1",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:02:28.383Z",
+      "endedAt": "2026-12-07T08:02:50.635Z",
+      "wallMs": 22252,
+      "activeMs": 21030,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 369,
+      "prompt": "Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Recheck: .claude/work/pr-brief/reports/arch-2.md · (no open IDs — reche…",
+      "resumes": [],
+      "reported": {
+        "tokens": 41272,
+        "toolUses": 8,
+        "durationMs": 21030
+      },
+      "usage": {
+        "input": 10,
+        "cacheWrite": 39992,
+        "cacheRead": 98359,
+        "output": 2198,
+        "thinking": 47,
+        "messages": 4,
+        "total": 140559,
+        "cacheHitRate": 0.711
+      },
+      "toolUses": 9,
+      "byTool": {
+        "Read": 4,
+        "Bash": 4,
+        "SubagentHandback": 1
+      },
+      "errors": 0,
+      "errorSamples": {},
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 11,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a2800bea9c52256b2",
+      "type": "plan-verifier",
+      "description": "Plan verification pr-brief",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:03:28.384Z",
+      "endedAt": "2026-12-07T08:07:52.434Z",
+      "wallMs": 264050,
+      "activeMs": 268854,
+      "runs": 3,
+      "status": "completed",
+      "promptChars": 161,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Ledger: .claude/work/pr-brief/sta…",
+      "resumes": [
+        {
+          "at": "2026-12-07T08:05:20.353Z",
+          "summary": "Finish PARTIAL rows, re-verdict"
+        },
+        {
+          "at": "2026-12-07T08:07:28.963Z",
+          "summary": "Re-verify after AC-17 test"
+        }
+      ],
+      "reported": {
+        "tokens": 83639,
+        "toolUses": 63,
+        "durationMs": 268854
+      },
+      "usage": {
+        "input": 34,
+        "cacheWrite": 78030,
+        "cacheRead": 710687,
+        "output": 15794,
+        "thinking": 1124,
+        "messages": 14,
+        "total": 804545,
+        "cacheHitRate": 0.901
+      },
+      "toolUses": 39,
+      "byTool": {
+        "Read": 12,
+        "Bash": 22,
+        "Grep": 2,
+        "SubagentHandback": 3
+      },
+      "errors": 5,
+      "errorSamples": {
+        "<tool_use_error>Error: No such tool available: Grep. Grep is not available in this session…": 2
+      },
+      "guardBlocks": {
+        "readonly-bash-guard · Bash · `$` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 1,
+        "readonly-bash-guard · Bash · pnpm lint is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 1,
+        "readonly-bash-guard · Bash · git grep flag --no-index is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1
+      },
+      "denials": {
+        "permission-rule": 3
+      },
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 32990,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/plan.md"
+        },
+        {
+          "tool": "Read",
+          "chars": 21895,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/specs/M5-2026-12-07-pr-brief.md"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 12,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "aafd00a82449c0aac",
+      "type": "test-writer",
+      "description": "Tests for AC-17 + silent toast",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:06:08.941Z",
+      "endedAt": "2026-12-07T08:07:23.043Z",
+      "wallMs": 74102,
+      "activeMs": 73953,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 667,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Reports: .claude/work/pr-brief/re…",
+      "resumes": [],
+      "reported": {
+        "tokens": 77966,
+        "toolUses": 23,
+        "durationMs": 73953
+      },
+      "usage": {
+        "input": 30,
+        "cacheWrite": 76725,
+        "cacheRead": 881202,
+        "output": 5855,
+        "thinking": 321,
+        "messages": 14,
+        "total": 963812,
+        "cacheHitRate": 0.92
+      },
+      "toolUses": 24,
+      "byTool": {
+        "Bash": 10,
+        "Read": 7,
+        "Edit": 5,
+        "Write": 1,
+        "SubagentHandback": 1
+      },
+      "errors": 4,
+      "errorSamples": {},
+      "guardBlocks": {
+        "test-writer-guard · Bash · `*` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 1,
+        "test-writer-guard · Bash · grep is not on the test-writer allowlist (cd, read-only git, ls, cat, head, tail, wc, pnpm/npm test|typecheck|lint:arch, vitest, eslint) — w…": 2,
+        "test-writer-guard · Bash · ls src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard: glob / escape characters are not allowed in paths.": 1
+      },
+      "denials": {
+        "permission-rule": 4
+      },
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 13,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a1d080cce2c5ecbc4",
+      "type": "doc-writer",
+      "description": "Write docs pr-brief",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:08:01.392Z",
+      "endedAt": "2026-12-07T08:09:19.207Z",
+      "wallMs": 77815,
+      "activeMs": 76839,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 503,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md · Spec: specs/M5-2026-12-07-pr-brief.md · Reports: .claude/work/pr-brief/reports/ · …",
+      "resumes": [],
+      "reported": {
+        "tokens": 96016,
+        "toolUses": 43,
+        "durationMs": 76839
+      },
+      "usage": {
+        "input": 28,
+        "cacheWrite": 94620,
+        "cacheRead": 703757,
+        "output": 11522,
+        "thinking": 615,
+        "messages": 12,
+        "total": 809927,
+        "cacheHitRate": 0.881
+      },
+      "toolUses": 44,
+      "byTool": {
+        "Read": 21,
+        "Glob": 6,
+        "Grep": 12,
+        "Write": 1,
+        "Edit": 3,
+        "SubagentHandback": 1
+      },
+      "errors": 1,
+      "errorSamples": {
+        "Search failed — ripgrep rejected the pattern, glob, or file type without searching: rg: er…": 1
+      },
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 32990,
+          "target": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/plan.md"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 14,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "ad0a91e98bdfb6c21",
+      "type": "general-purpose",
+      "description": "Self-review UI group",
+      "model": "sonnet",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:10:39.447Z",
+      "endedAt": "2026-12-07T08:11:49.178Z",
+      "wallMs": 69731,
+      "activeMs": 55002,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 2113,
+      "prompt": "You review a local diff for the DevDigest repo (/Users/dmytro/WebstormProjects/dev-digest) before a PR. Group: UI. Files…",
+      "resumes": [],
+      "reported": {
+        "tokens": 142390,
+        "toolUses": 10,
+        "durationMs": 55002
+      },
+      "usage": {
+        "input": 20,
+        "cacheWrite": 141338,
+        "cacheRead": 851787,
+        "output": 6323,
+        "thinking": 3318,
+        "messages": 10,
+        "total": 999468,
+        "cacheHitRate": 0.858
+      },
+      "toolUses": 11,
+      "byTool": {
+        "Bash": 8,
+        "Read": 2,
+        "SubagentHandback": 1
+      },
+      "errors": 0,
+      "errorSamples": {},
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [
+        {
+          "tool": "Read",
+          "chars": 60447,
+          "target": "/private/tmp/claude-501/s/048355012584/scratchpad/ui.diff"
+        },
+        {
+          "tool": "Read",
+          "chars": 55343,
+          "target": "/private/tmp/claude-501/s/048355012584/scratchpad/ui.diff"
+        },
+        {
+          "tool": "Bash",
+          "chars": 26858,
+          "target": "cat client/INSIGHTS.md; grep -n -A60 -i \"what doesn't work\\|codebase patterns\" I…"
+        },
+        {
+          "tool": "Bash",
+          "chars": 22029,
+          "target": "cat .claude/skills/frontend-architecture/SKILL.md .claude/skills/react-best-prac…"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 15,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "ac2544cd2e202186b",
+      "type": "general-purpose",
+      "description": "Self-review backend group",
+      "model": "sonnet",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:10:46.407Z",
+      "endedAt": "2026-12-07T08:11:28.060Z",
+      "wallMs": 41653,
+      "activeMs": 33887,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 2200,
+      "prompt": "You review a local diff for the DevDigest repo (/Users/dmytro/WebstormProjects/dev-digest) before a PR. Group: Backend. …",
+      "resumes": [],
+      "reported": {
+        "tokens": 89351,
+        "toolUses": 7,
+        "durationMs": 33887
+      },
+      "usage": {
+        "input": 12,
+        "cacheWrite": 88023,
+        "cacheRead": 352045,
+        "output": 3940,
+        "thinking": 1684,
+        "messages": 6,
+        "total": 444020,
+        "cacheHitRate": 0.8
+      },
+      "toolUses": 8,
+      "byTool": {
+        "Bash": 7,
+        "SubagentHandback": 1
+      },
+      "errors": 0,
+      "errorSamples": {},
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [
+        {
+          "tool": "Bash",
+          "chars": 20241,
+          "target": "cd /Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief && cat -n …"
+        }
+      ],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 16,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "af60a8d871578c0bd",
+      "type": "general-purpose",
+      "description": "Self-review security group",
+      "model": "sonnet",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:10:54.148Z",
+      "endedAt": "2026-12-07T08:11:12.841Z",
+      "wallMs": 18693,
+      "activeMs": 18648,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 2372,
+      "prompt": "You review a local diff for the DevDigest repo (/Users/dmytro/WebstormProjects/dev-digest) before a PR. Group: Security.…",
+      "resumes": [],
+      "reported": {
+        "tokens": 76139,
+        "toolUses": 7,
+        "durationMs": 18648
+      },
+      "usage": {
+        "input": 14,
+        "cacheWrite": 75980,
+        "cacheRead": 379200,
+        "output": 1545,
+        "thinking": 314,
+        "messages": 7,
+        "total": 456739,
+        "cacheHitRate": 0.833
+      },
+      "toolUses": 8,
+      "byTool": {
+        "Read": 1,
+        "Bash": 6,
+        "SubagentHandback": 1
+      },
+      "errors": 0,
+      "errorSamples": {},
+      "guardBlocks": {},
+      "denials": {},
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 17,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a6d15b906883f4494",
+      "type": "implementer",
+      "description": "Fix self-review SR-1..3",
+      "model": "claude-opus-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:12:27.652Z",
+      "endedAt": "2026-12-07T08:15:53.382Z",
+      "wallMs": 205730,
+      "activeMs": 205692,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 269,
+      "prompt": "Plan: .claude/work/pr-brief/plan.md Fix: .claude/work/pr-brief/reports/self-review-1.md · SR-1, SR-2, SR-3 Run the check…",
+      "resumes": [],
+      "reported": {
+        "tokens": 106703,
+        "toolUses": 46,
+        "durationMs": 205692
+      },
+      "usage": {
+        "input": 78,
+        "cacheWrite": 104102,
+        "cacheRead": 2923437,
+        "output": 18074,
+        "thinking": 2493,
+        "messages": 37,
+        "total": 3045691,
+        "cacheHitRate": 0.966
+      },
+      "toolUses": 47,
+      "byTool": {
+        "Bash": 24,
+        "Read": 7,
+        "Edit": 15,
+        "SubagentHandback": 1
+      },
+      "errors": 6,
+      "errorSamples": {},
+      "guardBlocks": {
+        "implementer-guard · Bash · command word 2026-11-28\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · cd /Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/\\[repoId\\]/pulls/\\[number\\]/_components: use an explicit path (no ~, $, -,…": 1,
+        "implementer-guard · Bash · cd \"/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components\": use an explicit path (no ~, $, -, g…": 1,
+        "implementer-guard · Bash · command word /** uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word symbols:\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+        "implementer-guard · Bash · command word /<!--[\\s\\S]*?-- uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1
+      },
+      "denials": {
+        "permission-rule": 6
+      },
+      "bigResults": [],
+      "cacheSpikes": 0
+    },
+    {
+      "order": 18,
+      "sessionId": "69a27c30-fd5e-4b1e-bdce-59b95bfa7461",
+      "agentId": "a4fd871942de66480",
+      "type": "architecture-reviewer",
+      "description": "Arch recheck fix-3",
+      "model": "claude-sonnet-5-5",
+      "background": true,
+      "spawnDepth": 1,
+      "launchedAt": "2026-12-07T08:16:00.267Z",
+      "endedAt": "2026-12-07T08:16:40.024Z",
+      "wallMs": 39757,
+      "activeMs": 39592,
+      "runs": 1,
+      "status": "completed",
+      "promptChars": 301,
+      "prompt": "Base: 5cbf81388b2e842b0460761962c1e4b78a9e90c3 · Recheck: .claude/work/pr-brief/reports/self-review-1.md · SR-1, SR-2 · …",
+      "resumes": [],
+      "reported": {
+        "tokens": 45148,
+        "toolUses": 17,
+        "durationMs": 39592
+      },
+      "usage": {
+        "input": 20,
+        "cacheWrite": 44149,
+        "cacheRead": 286746,
+        "output": 3179,
+        "thinking": 134,
+        "messages": 9,
+        "total": 334094,
+        "cacheHitRate": 0.867
+      },
+      "toolUses": 18,
+      "byTool": {
+        "Bash": 10,
+        "Read": 6,
+        "Grep": 1,
+        "SubagentHandback": 1
+      },
+      "errors": 3,
+      "errorSamples": {
+        "<tool_use_error>Error: No such tool available: Grep. Grep is not available in this session…": 1
+      },
+      "guardBlocks": {
+        "readonly-bash-guard · Bash · `\\` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 1,
+        "readonly-bash-guard · Bash · git grep flag --untracked is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1
+      },
+      "denials": {
+        "permission-rule": 2
+      },
+      "bigResults": [],
+      "cacheSpikes": 0
+    }
+  ],
+  "parallelGroups": [
+    {
+      "start": 1796628714170,
+      "end": 1796629277331,
+      "members": [
+        "a7a99b93e8c1876ef",
+        "abbaa70d0f96be00c"
+      ]
+    },
+    {
+      "start": 1796629474083,
+      "end": 1796629567037,
+      "members": [
+        "a35ad56df4de35c27",
+        "af0a0637410489610"
+      ]
+    },
+    {
+      "start": 1796630608384,
+      "end": 1796630872434,
+      "members": [
+        "a2800bea9c52256b2",
+        "aafd00a82449c0aac"
+      ]
+    },
+    {
+      "start": 1796631039447,
+      "end": 1796631109178,
+      "members": [
+        "ad0a91e98bdfb6c21",
+        "ac2544cd2e202186b",
+        "af60a8d871578c0bd"
+      ]
+    }
+  ],
+  "duplicates": {
+    "cross": [
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/service.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "test-writer:a2a00d",
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080",
+          "implementer:a6d15b",
+          "architecture-reviewer:a4fd87"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/vendor/shared/contracts/brief.ts",
+        "readers": [
+          "spec-creator:add6f4",
+          "implementation-planner:ac0966",
+          "integration-checker:a38659",
+          "architecture-reviewer:a35ad5",
+          "plan-verifier:a2800b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/PrDetailView/PrDetailView.tsx",
+        "readers": [
+          "spec-creator:add6f4",
+          "implementation-planner:ac0966",
+          "implementer:abbaa7",
+          "test-writer:a2a00d",
+          "implementer:a6d15b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/domain.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "doc-writer:a1d080",
+          "implementer:a6d15b",
+          "architecture-reviewer:a4fd87"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/INSIGHTS.md",
+        "readers": [
+          "main:113b8c38",
+          "implementation-planner:ac0966",
+          "test-writer:a2a00d",
+          "test-writer:aafd00"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/OverviewTab.tsx",
+        "readers": [
+          "spec-creator:add6f4",
+          "implementation-planner:ac0966",
+          "implementer:abbaa7",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/components/diff-viewer/FileCard/FileCard.tsx",
+        "readers": [
+          "implementation-planner:ac0966",
+          "test-writer:a2a00d",
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/designs/3.webp",
+        "readers": [
+          "implementation-planner:ac0966",
+          "main:69a27c30",
+          "implementer:abbaa7",
+          "implementer:a79a65"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/plan.md",
+        "readers": [
+          "integration-checker:a38659",
+          "test-writer:a2a00d",
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/routes.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/PrBriefCard.tsx",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "test-writer:aafd00",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/constants.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "test-writer:a2a00d",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/INSIGHTS.md",
+        "readers": [
+          "main:113b8c38",
+          "implementation-planner:ac0966",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/specs/M5-2026-12-07-pr-brief.md",
+        "readers": [
+          "implementation-planner:ac0966",
+          "test-writer:a2a00d",
+          "plan-verifier:a2800b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/designs/1.webp",
+        "readers": [
+          "main:69a27c30",
+          "implementer:abbaa7",
+          "implementer:a79a65"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/OverviewTab.test.tsx",
+        "readers": [
+          "implementer:abbaa7",
+          "implementer:a79a65",
+          "implementer:a6d15b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/vendor/shared/contracts/brief.ts",
+        "readers": [
+          "integration-checker:a38659",
+          "architecture-reviewer:a35ad5",
+          "plan-verifier:a2800b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/repository.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/lib/query-meta.ts",
+        "readers": [
+          "architecture-reviewer:a0b5e8",
+          "test-writer:aafd00",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/components/diff-viewer/focus.ts",
+        "readers": [
+          "architecture-reviewer:a0b5e8",
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/INSIGHTS.md",
+        "readers": [
+          "main:113b8c38",
+          "spec-creator:add6f4"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/db/schema/reviews.ts",
+        "readers": [
+          "spec-creator:add6f4",
+          "implementation-planner:ac0966"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/messages/en/brief.json",
+        "readers": [
+          "spec-creator:add6f4",
+          "implementation-planner:ac0966"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/intent/service.ts",
+        "readers": [
+          "implementation-planner:ac0966",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/platform/container.ts",
+        "readers": [
+          "implementation-planner:ac0966",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.tsx",
+        "readers": [
+          "implementation-planner:ac0966",
+          "implementer:abbaa7"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/lib/hooks/reviews.ts",
+        "readers": [
+          "implementation-planner:ac0966",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/designs/2.png",
+        "readers": [
+          "main:69a27c30",
+          "implementer:a79a65"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/designs/4.webp",
+        "readers": [
+          "main:69a27c30",
+          "implementer:a79a65"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/designs/5.webp",
+        "readers": [
+          "main:69a27c30",
+          "implementer:a79a65"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/PrDetailView/helpers.ts",
+        "readers": [
+          "implementer:abbaa7",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/PrDetailView/helpers.test.ts",
+        "readers": [
+          "implementer:abbaa7",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/reports/implementer-A-1.md",
+        "readers": [
+          "integration-checker:a38659",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/reports/implementer-B-1.md",
+        "readers": [
+          "integration-checker:a38659",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/modules/brief/ports.ts",
+        "readers": [
+          "architecture-reviewer:a35ad5",
+          "security-reviewer:af0a06"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/src/prompts/brief.system.md",
+        "readers": [
+          "security-reviewer:af0a06",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/BriefFileRef/BriefFileRef.tsx",
+        "readers": [
+          "security-reviewer:af0a06",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/BriefFileRef/helpers.ts",
+        "readers": [
+          "security-reviewer:af0a06",
+          "doc-writer:a1d080"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/BriefRiskList/BriefRiskList.tsx",
+        "readers": [
+          "security-reviewer:af0a06",
+          "test-writer:a2a00d"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/test/brief-service.test.ts",
+        "readers": [
+          "test-writer:a2a00d",
+          "implementer:a6d15b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/PrBriefCard.test.tsx",
+        "readers": [
+          "test-writer:a2a00d",
+          "test-writer:aafd00"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/test/intent-service.test.ts",
+        "readers": [
+          "test-writer:a2a00d",
+          "implementer:a6d15b"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/client/src/lib/providers.tsx",
+        "readers": [
+          "implementer:a79a65",
+          "test-writer:aafd00"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/reports/fix-1.md",
+        "readers": [
+          "architecture-reviewer:a0b5e8",
+          "test-writer:aafd00"
+        ]
+      },
+      {
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/state.md",
+        "readers": [
+          "plan-verifier:a2800b",
+          "doc-writer:a1d080"
+        ]
+      }
+    ],
+    "reReads": [
+      {
+        "who": "test-writer:a2a00d",
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/server/test/intent-service.test.ts",
+        "times": 3
+      },
+      {
+        "who": "plan-verifier:a2800b",
+        "path": "/Users/dmytro/WebstormProjects/dev-digest/.claude/work/pr-brief/state.md",
+        "times": 3
+      }
+    ]
+  },
+  "guardBlocks": {
+    "implementer-guard · Bash · command word \\bRisk\\b\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word attachments\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word ^export\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word \\n uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · cd \"/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components\": use an explicit path (no ~, $, -, g…": 3,
+    "implementer-guard · Bash · command word \\\"brief\" uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word \\b\" uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word PrHistory,\\n' uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · open runs another command the guard cannot inspect; run the command directly.": 1,
+    "implementer-guard · Bash · command word \\n} uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "readonly-bash-guard · Bash · pnpm --version is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 1,
+    "readonly-bash-guard · Bash · pnpm typecheck --silent is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 2,
+    "readonly-bash-guard · Bash · `*` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 1,
+    "readonly-bash-guard · Bash · `\\` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 3,
+    "readonly-bash-guard · Bash · git diff flag --no-index is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1,
+    "readonly-bash-guard · Bash · git grep flag --untracked is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 2,
+    "readonly-bash-guard · Bash · grep is not on the read-only allowlist (cd, git diff|log|show|status|ls-files|rev-parse|grep|blame, ls, cat, head, tail, wc, pnpm, npm, node…": 1,
+    "test-writer-guard · Bash · `\\` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 3,
+    "test-writer-guard · Bash · cd needs exactly one literal path inside the repository.": 1,
+    "test-writer-guard · Bash · grep is not on the test-writer allowlist (cd, read-only git, ls, cat, head, tail, wc, pnpm/npm test|typecheck|lint:arch, vitest, eslint) — w…": 4,
+    "test-writer-guard · Bash · cut is not on the test-writer allowlist (cd, read-only git, ls, cat, head, tail, wc, pnpm/npm test|typecheck|lint:arch, vitest, eslint) — wr…": 1,
+    "test-writer-guard · Bash · `$` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 1,
+    "implementer-guard · Bash · cd '/Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/[repoId]/pulls/[number]/_components': use an explicit path (no ~, $, -, g…": 1,
+    "implementer-guard · Bash · command word IntentCard\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word meta\\? uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word \\n','import uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word ] uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word Providers\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "readonly-bash-guard · Bash · `$` would be expanded / un-escaped by the shell; name commands, flags and files literally (quote patterns with '…').": 1,
+    "readonly-bash-guard · Bash · pnpm lint is not on the read-only allowlist (typecheck, lint:arch, test, exec vitest|eslint|depcruise).": 1,
+    "readonly-bash-guard · Bash · git grep flag --no-index is not on the allowlist (exact spellings only — git also accepts abbreviations, so they are blocked).": 1,
+    "test-writer-guard · Bash · `*` would be expanded or un-escaped by the shell after this check (escapes, braces, globs, $, ~); spell words out literally.": 1,
+    "test-writer-guard · Bash · ls src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard: glob / escape characters are not allowed in paths.": 1,
+    "implementer-guard · Bash · command word 2026-11-28\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · cd /Users/dmytro/WebstormProjects/dev-digest/client/src/app/repos/\\[repoId\\]/pulls/\\[number\\]/_components: use an explicit path (no ~, $, -,…": 1,
+    "implementer-guard · Bash · command word /** uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word symbols:\\ uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1,
+    "implementer-guard · Bash · command word /<!--[\\s\\S]*?-- uses a glob, brace or backslash — the shell would pick the binary; run it by plain name.": 1
+  },
+  "denials": {
+    "permission-rule": 50,
+    "automode-unavailable": 14
+  },
+  "mainErrors": {
+    "items also needs \"scope\": \"first_task\", \"continuation\" or \"new_task\" — what this request i…": 1,
+    "Exit code 1 [{\"headRefName\":\"feat/onboarding-tour\",\"isDraft\":false,\"number\":10,\"state\":\"OP…": 1
+  },
+  "ledger": {
+    "stages": [
+      {
+        "stage": "preflight",
+        "status": "DONE",
+        "date": "2026-12-07",
+        "report": "—"
+      },
+      {
+        "stage": "implementer A (server)",
+        "status": "DONE",
+        "date": "2026-12-07",
+        "report": "reports/implementer-A-1.md"
+      },
+      {
+        "stage": "implementer B (client)",
+        "status": "DONE",
+        "date": "2026-12-07",
+        "report": "reports/implementer-B-1.md"
+      },
+      {
+        "stage": "integration",
+        "status": "NEEDS_INPUT (Bash classifier outage, nothing ran)",
+        "date": "2026-12-07",
+        "report": "reports/integration-1.md"
+      },
+      {
+        "stage": "integration",
+        "status": "PASS",
+        "date": "2026-12-07",
+        "report": "reports/integration-2.md"
+      },
+      {
+        "stage": "arch-review",
+        "status": "PASS (shallow) → resumed",
+        "date": "2026-12-07",
+        "report": "reports/arch-1.md"
+      },
+      {
+        "stage": "arch-review",
+        "status": "PASS",
+        "date": "2026-12-07",
+        "report": "reports/arch-2.md"
+      },
+      {
+        "stage": "security",
+        "status": "PASS (Not reviewed list) → resumed",
+        "date": "2026-12-07",
+        "report": "reports/security-1.md"
+      },
+      {
+        "stage": "security",
+        "status": "PASS",
+        "date": "2026-12-07",
+        "report": "reports/security-2.md"
+      },
+      {
+        "stage": "tests",
+        "status": "DONE (no B<n>)",
+        "date": "2026-12-07",
+        "report": "reports/tests-1.md"
+      },
+      {
+        "stage": "smoke",
+        "status": "U1–U8 (user: fix all)",
+        "date": "2026-12-07",
+        "report": "reports/ui-smoke.md"
+      },
+      {
+        "stage": "arch recheck (fix-1)",
+        "status": "PASS",
+        "date": "2026-12-07",
+        "report": "reports/arch-3.md"
+      },
+      {
+        "stage": "smoke re-check",
+        "status": "PASS (U8 unit-only)",
+        "date": "2026-12-07",
+        "report": "reports/ui-smoke.md"
+      },
+      {
+        "stage": "verify",
+        "status": "FAIL (PARTIAL: unread items; unmapped = recorded deviations; NOT VERIFIABLE: smoke)",
+        "date": "2026-12-07",
+        "report": "reports/verify-1.md"
+      },
+      {
+        "stage": "verify",
+        "status": "FAIL (PARTIAL: AC-17 client test missing; smoke now accepted)",
+        "date": "2026-12-07",
+        "report": "reports/verify-2.md"
+      },
+      {
+        "stage": "tests (fix round 2)",
+        "status": "DONE",
+        "date": "2026-12-07",
+        "report": "reports/tests-2.md"
+      },
+      {
+        "stage": "verify",
+        "status": "PASS → spec Status: implemented",
+        "date": "2026-12-07",
+        "report": "reports/verify-3.md"
+      },
+      {
+        "stage": "docs",
+        "status": "DONE",
+        "date": "2026-12-07",
+        "report": "reports/docs-1.md"
+      },
+      {
+        "stage": "gate (self-review, base origin/feat/onboarding-tour — user: stacked PR)",
+        "status": "BLOCK (SR-1 CRITICAL; SR-2/3 HIGH, user: fix all)",
+        "date": "2026-12-07",
+        "report": "reports/self-review-1.md"
+      },
+      {
+        "stage": "arch recheck (fix-3)",
+        "status": "PASS",
+        "date": "2026-12-07",
+        "report": "reports/arch-4.md"
+      },
+      {
+        "stage": "gate (self-review)",
+        "status": "APPROVE (1 MEDIUM, 1 pre-existing HIGH)",
+        "date": "2026-12-07",
+        "report": ".claude/self-review/summary.md"
+      }
+    ],
+    "fixRounds": 3,
+    "acceptedNotVerifiable": 1
+  },
+  "flags": [
+    {
+      "agentId": "ac096659be0b5cd97",
+      "type": "implementation-planner",
+      "why": [
+        "2 resumes",
+        "2 context rebuilds"
+      ]
+    },
+    {
+      "agentId": "a7a99b93e8c1876ef",
+      "type": "implementer",
+      "why": [
+        "5 tool errors",
+        "4 guard blocks"
+      ]
+    },
+    {
+      "agentId": "abbaa70d0f96be00c",
+      "type": "implementer",
+      "why": [
+        "7 tool errors",
+        "6 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a386591f4bd6bc4c8",
+      "type": "integration-checker",
+      "why": [
+        "16 tool errors",
+        "3 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a35ad56df4de35c27",
+      "type": "architecture-reviewer",
+      "why": [
+        "7 tool errors",
+        "5 guard blocks"
+      ]
+    },
+    {
+      "agentId": "af0a0637410489610",
+      "type": "security-reviewer",
+      "why": [
+        "1 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a2a00d44b4756916b",
+      "type": "test-writer",
+      "why": [
+        "9 tool errors",
+        "8 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a79a65dfac18d44b1",
+      "type": "implementer",
+      "why": [
+        "7 tool errors",
+        "7 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a2800bea9c52256b2",
+      "type": "plan-verifier",
+      "why": [
+        "5 tool errors",
+        "3 guard blocks",
+        "2 resumes"
+      ]
+    },
+    {
+      "agentId": "aafd00a82449c0aac",
+      "type": "test-writer",
+      "why": [
+        "4 tool errors",
+        "4 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a6d15b906883f4494",
+      "type": "implementer",
+      "why": [
+        "6 tool errors",
+        "6 guard blocks"
+      ]
+    },
+    {
+      "agentId": "a4fd871942de66480",
+      "type": "architecture-reviewer",
+      "why": [
+        "3 tool errors",
+        "2 guard blocks"
+      ]
+    }
+  ],
+  "historyRow": {
+    "date": "2026-12-07",
+    "kind": "sdd",
+    "slug": "pr-brief",
+    "sessions": [
+      "113b8c38-bfa4-490e-af90-3ee28815ffa3",
+      "69a27c30-fd5e-4b1e-bdce-59b95bfa7461"
+    ],
+    "wallMs": 28766170,
+    "agents": 18,
+    "totalTokens": 97540189,
+    "mainTokens": 51022713,
+    "agentTokens": 46517476,
+    "outputTokens": 471782,
+    "guardBlocks": 49,
+    "errors": 76,
+    "fixRounds": 3
+  },
+  "trend": {
+    "runs": 1,
+    "median": {
+      "wallMs": 24638183,
+      "agents": 29,
+      "totalTokens": 110130000,
+      "agentTokens": 60640000,
+      "guardBlocks": 177,
+      "errors": 193,
+      "fixRounds": 6
+    }
+  }
+}

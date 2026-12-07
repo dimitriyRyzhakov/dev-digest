@@ -79,6 +79,9 @@ row added to `## Stages`, fix rounds to `## Fix rounds`.
    needed) → fall back to the built-in `/security-review` (Skill), number its findings `SEC-1…`. Blocking: arch BLOCKER / MAJOR with `in_diff: true`, SEC
    CRITICAL / HIGH → **fix loop**. security `PARTIAL` (files under `## Not reviewed`) → resume the SAME
    agent with those files named; also check its `## Dropped` candidates against the real dependency.
+   Same for ANY reviewer status (PASS included): `## Not reviewed` lists files of this diff → the
+   report is incomplete; resume the SAME agent with those files named before saving it as the stage
+   result (pr-brief: arch-1 and security-1 both passed after reading a fraction of the diff).
    After arch PASS with MINOR findings left → AskUserQuestion "Fix MINOR <IDs>?" (Yes / Skip);
    Yes → one fix round + recheck, it does not count toward `--rounds`. NIT never.
 3. **tests** — test-writer (after the review fixes, so tests target the final structure).
@@ -91,7 +94,10 @@ row added to `## Stages`, fix rounds to `## Fix rounds`.
    difference as `U<n>` (presence of the elements is not enough). LLM-backed page → ask the user, then
    run ONE real generation (fixtures hide what the model really returns). `U<n>` → AskUserQuestion
    which to fix → fix loop → smoke again.
-5. **verify** — plan-verifier. NOT MET / PARTIAL → fix loop → plan-verifier again.
+5. **verify** — plan-verifier. Before the fix loop, record every implementer `## Deviations` and
+   user-chosen fix under `## Deviations` in the ledger. PARTIAL / NOT VERIFIABLE because the verifier
+   did not read a file (not a code gap) → resume the SAME agent with the files / lines named, not a
+   fix round. NOT MET / real PARTIAL → fix loop → plan-verifier again.
    NOT VERIFIABLE → AskUserQuestion per batch (accept / fix), record the user's quote under
    `## Accepted not verifiable`. PASS → set the spec's `Status: implemented`.
 6. **docs** — doc-writer.

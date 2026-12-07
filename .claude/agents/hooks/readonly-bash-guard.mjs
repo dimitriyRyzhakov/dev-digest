@@ -193,7 +193,8 @@ function checkPnpm(args, dir) {
   const globalBad = args.find((a) => PNPM_GLOBAL_BANNED.test(a));
   if (globalBad) return `pnpm ${globalBad} changes the target package; cd into the package instead.`;
   const pkg = pkgOf(dir);
-  const rest = args[0] === 'run' ? args.slice(1) : args;
+  // `--silent` / `-s` only quiets pnpm's own banner (same as checkNpm); drop it before matching.
+  const rest = (args[0] === 'run' ? args.slice(1) : args).filter((a) => a !== '--silent' && a !== '-s');
   const [script, ...more] = rest;
   if (script === 'typecheck' && more.length === 0) {
     return pkg === 'server' || pkg === 'client' ? null : `pnpm typecheck runs only in server/ or client/ (cwd: ${pkg}).`;
