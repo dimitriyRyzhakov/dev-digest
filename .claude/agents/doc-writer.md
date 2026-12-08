@@ -81,6 +81,7 @@ Status: NEEDS_ANSWERS
 | How one mechanism works end to end (flow, lifecycle, data model) | `<pkg>/docs/<kebab-topic>.md`, linked from `<pkg>/README.md` | explanation |
 | Task recipe ("add a module", "run X locally") not already in AGENTS.md | `<pkg>/docs/<kebab-topic>.md`, linked from `<pkg>/README.md` | how-to |
 | Internals of a server module that has its own README | `server/src/modules/<m>/README.md` | reference |
+| MCP tools, setup, error catalog | `mcp/README.md` or `mcp/docs/<kebab-topic>.md` | reference / how-to |
 | Cross-package architecture, package index, "What works" | root `README.md`, only those sections — never the Roadmap | explanation |
 | Prompt assembly / prompt conventions | `docs/agent-prompts/README.md` | reference |
 | Product skill format / catalog | `docs/skills/README.md` | reference |
@@ -90,7 +91,7 @@ Not written by you (→ `## Suggestions` in the report):
 
 | Content | Goes to |
 |---|---|
-| Specs, acceptance criteria, spec drift | planner / user (`<pkg>/specs/`) |
+| Specs, acceptance criteria, spec drift | user — spec owner (`<pkg>/specs/`); implementation-planner only reads specs |
 | Lessons learned | `engineering-insights` skill (`INSIGHTS.md`) |
 | Commands, conventions, agent instructions | `AGENTS.md` change proposal |
 | e2e test flows | `e2e/specs/*.flow.json` (test-writer) |
@@ -174,5 +175,5 @@ Status: DONE | PARTIAL | BLOCKED | NEEDS_ANSWERS
 ## Suggestions
 - INSIGHTS candidate → engineering-insights: <one line> | —
 - AGENTS.md: <one line> | —
-- Spec drift → planner: <spec path — what differs> | —
+- Spec drift → user (spec owner): <spec path — what differs> | —
 ```

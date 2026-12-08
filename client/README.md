@@ -26,6 +26,7 @@ flowchart TD
   ROOT["/"] -->|"useRepos → GET /repos"| PULLS["/repos/:repoId/pulls<br/>PR list"]
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
+  TOUR["/repos/:repoId/onboarding<br/>onboarding tour"] -->|"GET /repos/:id/onboarding<br/>POST /repos/:id/onboarding/generate"| API
 
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · … · skills)"]
   SKILLS["/skills<br/>Skills Lab grid"] --> SKILL["/skills/:id · /skills/new · /skills/import<br/>list + inline editor / import"]
@@ -73,9 +74,71 @@ The Files changed tab groups files by role (core, tests, wiring, docs, boilerpla
 `GET /pulls/:id/smart-diff` (`usePrSmartDiff`), with a Smart/Original toggle, and shows the latest
 review findings inline. Details: [docs/smart-diff-files-changed.md](docs/smart-diff-files-changed.md).
 
+## Project context (M5)
+
+- **Page.** `/repos/:repoId/context` (sidebar item "Project Context", `src/vendor/ui/nav.ts`) lists the
+  repo's scanned docs with a preview, "used by" counts and Refresh. Code:
+  `src/app/repos/[repoId]/context/_components/ProjectContextView/`.
+- **Context tabs.** `/agents/:id?tab=context` and the skill detail view have a Context tab built on the shared
+  `src/components/project-docs-picker/` (tick, reorder by drag or up/down buttons, token totals, "via
+  <skill>" rows). Without an active repo the tab asks for one; for a repo with no clone it offers the clone
+  action (`NotClonedState`).
+- **Preview.** `src/components/doc-markdown/` renders doc text as Markdown with raw HTML shown as text and
+  images as text links; nothing remote loads.
+- **Trace drawer.** A "Project context" row lists each doc as sent or skipped (tokens, truncated mark,
+  skip reason); old traces show "none".
+- **Data.** `src/lib/hooks/project-context.ts` (`projectContextKeys`, `useProjectDocs`,
+  `useRefreshProjectDocs`, `useAgentContext`, `useSkillContext`, save mutations). It replaces the old
+  `useContextFiles` / `useReindexContext` hooks.
+
+Server side: [../server/docs/project-context.md](../server/docs/project-context.md).
+
+## Onboarding tour (M5)
+
+`/repos/:repoId/onboarding` (sidebar item "Onboarding Tour") shows the five-section tour with a table of
+contents, collapsible section cards, banners for stale or failed generations, and a Generate / Regenerate
+action. `useOnboardingTour` polls every 2 s while a generation runs. Model-written Mermaid is hidden when it
+fails to render. Code: `src/app/repos/[repoId]/onboarding/_components/OnboardingTourView/`; hooks:
+`src/lib/hooks/onboarding.ts`. Server side: [../server/docs/onboarding-tour.md](../server/docs/onboarding-tour.md).
+
+## PR Brief on Overview (M5)
+
+`OverviewTab` loads the stored brief with `usePrBrief(prId)` (`GET /pulls/:id/brief`, key
+`reviewKeys.brief`) and renders, top to bottom: the `PrBriefCard` (header, the latest review's verdict
+banner in its `children` slot, summary, model · cost · tokens), the Intent card with `BriefRiskList`
+under a divider next to `BlastCard`, `ReviewFocusList`, then the PR description. Before the first
+generation the card shows a Generate button; a refresh icon button regenerates.
+
+| Piece | Behaviour |
+|---|---|
+| `useGenerateBrief(prId)` | `POST /pulls/:id/brief`; `onSuccess` writes the response into `reviewKeys.brief`, so the brief appears without a reload. |
+| `useBriefGenerating(prId)` | `useIsMutating` on `reviewKeys.briefGenerate`; every Generate / refresh / Try again button of the PR is disabled while it is true. |
+| Failure | `PrBriefCard` shows the reason inline (`role="alert"`) with Try again; the previous brief stays on screen. |
+| Stale marker | "generated for commit `<short sha>`" when `brief.head_sha` differs from the PR's head SHA. |
+| Missing inputs | one `brief.missing.<enum>` string per `missing_inputs` value. |
+| `BriefFileRef` | a risk or focus reference: for a file of the PR it opens Files changed; for a blast-only file it links to GitHub at the head SHA (`githubBlobUrl`); without a repo name or head SHA it is plain text. |
+
+Brief text is model output and renders as plain text only. Severity is shown by an icon and a text
+label, never by colour alone. Strings: `messages/en/brief.json`.
+
+**Silent mutation errors.** The global `MutationCache` in `src/lib/providers.tsx` toasts every mutation
+error. A mutation whose component shows the failure inline opts out with
+`meta: { [SILENT_ERROR_META]: true }` (`src/lib/query-meta.ts`); `useGenerateBrief` does.
+
+**Deep link into Files changed.** A brief reference to a PR file calls `onOpenFile(file, line)`, and
+`PrDetailView` sets `?tab=diff&file=<path>&line=<n>`. `file` and `line` are read only when `tab=diff`
+(`diffFocus`), and switching tabs clears both (`tabPatch`). `DiffTab` passes the focus to `DiffViewer`:
+`SmartDiffGroup` opens the group that holds the file, `FileCard` opens and scrolls the new-side line into
+view (`src/components/diff-viewer/focus.ts`; scroll offset under the sticky header). A file that is not in
+the diff shows "File not in this PR's diff" (`prReview.smartDiff.fileNotInDiff`).
+
+Server side: [../server/docs/pr-brief.md](../server/docs/pr-brief.md). Spec:
+[../specs/M5-2026-12-07-pr-brief.md](../specs/M5-2026-12-07-pr-brief.md).
+
 ## Blast radius on Overview (M4)
 
-`OverviewTab` renders, top to bottom:
+`OverviewTab` renders, top to bottom (the PR Brief section above describes the current order; the blast
+parts below still apply):
 
 1. The `VerdictBanner` of the latest review (`latestReview`, passed by `PrDetailView` as
    `runs[0]`). The row is omitted before the first review.

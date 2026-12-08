@@ -22,7 +22,16 @@ import {
 } from "./helpers";
 import { s } from "./styles";
 
-export function IntentCard({ prId, intent }: { prId: string; intent: PrIntentRecord | null }) {
+export function IntentCard({
+  prId,
+  intent,
+  children,
+}: {
+  prId: string;
+  intent: PrIntentRecord | null;
+  /** Extra section under a divider inside the card (the PR Brief's Risk areas, M5). */
+  children?: React.ReactNode;
+}) {
   const t = useTranslations("prReview.detail.intent");
   return (
     <section style={s.card} data-testid="intent-card" aria-label={t("title")}>
@@ -32,6 +41,12 @@ export function IntentCard({ prId, intent }: { prId: string; intent: PrIntentRec
       </div>
       {intent ? <IntentBody intent={intent} /> : <span style={s.empty}>{t("empty")}</span>}
       <RecalculateIntent prId={prId} />
+      {children && (
+        <>
+          <hr style={s.divider} />
+          {children}
+        </>
+      )}
     </section>
   );
 }

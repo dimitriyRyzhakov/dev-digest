@@ -1,0 +1,41 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  row: {
+    display: "flex",
+    alignItems: "center",
+    gap: 14,
+    padding: "10px 14px",
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--code-bg)",
+    minWidth: 0,
+  } satisfies CSSProperties,
+  num: { flexShrink: 0, width: 16, fontSize: 12, color: "var(--text-muted)", textAlign: "right" } satisfies CSSProperties,
+  command: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13.5,
+    color: "var(--text-primary)",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+  } satisfies CSSProperties,
+  comment: { color: "var(--text-secondary)" } satisfies CSSProperties,
+  copy: {
+    flexShrink: 0,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 30,
+    height: 28,
+    padding: "0 7px",
+    justifyContent: "center",
+    borderRadius: 6,
+    border: "1px solid transparent",
+    background: "transparent",
+    color: "var(--text-secondary)",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  copied: { fontSize: 12, color: "var(--ok)" } satisfies CSSProperties,
+} as const;

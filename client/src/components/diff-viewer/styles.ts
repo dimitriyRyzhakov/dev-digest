@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Line } from "./helpers";
+import { FOCUS_SCROLL_MARGIN } from "./focus";
 
 /** Co-located styles for the DiffViewer (extracted from inline styles). */
 export const s = {
@@ -10,6 +11,8 @@ export const s = {
     borderRadius: 7,
     overflow: "hidden",
     background: "var(--bg-elevated)",
+    // deep-link scroll lands below the sticky PR header
+    scrollMarginTop: FOCUS_SCROLL_MARGIN,
   } satisfies CSSProperties,
   fileHeader: {
     display: "flex",
@@ -79,6 +82,16 @@ export function chevronFor(open: boolean): CSSProperties {
 export function lineRowFor(kind: Line["kind"]): CSSProperties {
   const background = kind === "add" ? "var(--code-add)" : kind === "del" ? "var(--code-del)" : "transparent";
   return { display: "flex", alignItems: "stretch", fontSize: 13, lineHeight: "20px", background };
+}
+
+/** File card; the deep-link focused one gets an accent border (design 5). */
+export function fileCardFor(focused: boolean): CSSProperties {
+  return focused ? { ...s.fileCard, border: "1px solid var(--accent)" } : s.fileCard;
+}
+
+/** Inset accent outline on the deep-link focused line (no layout shift, keeps add/del bg and stripe). */
+export function focusedLineFor(focused: boolean): CSSProperties {
+  return focused ? { outline: "1px solid var(--accent)", outlineOffset: -1 } : {};
 }
 
 /** Severity dot in the file header — marks a file with open findings (no number). */

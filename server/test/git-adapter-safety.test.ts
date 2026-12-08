@@ -181,3 +181,120 @@ describe('SimpleGitClient.showFile — quoted / unicode paths', () => {
     await expect(client.showFile(ref, sha, 'docs/план-специфікація.md')).resolves.toBe('# Unicode plan\n');
   });
 });
+
+describe('SimpleGitClient project-context reads (M5: listMarkdownFiles / resolveBranch / readBlob)', () => {
+  const ref = { owner: 'ctx', name: 'repo' };
+  let client: SimpleGitClient;
+  let sha: string;
+
+  beforeAll(async () => {
+    const dest = join(cloneDir, 'ctx', 'repo');
+    await mkdir(join(cloneDir, 'ctx'), { recursive: true });
+    run(work, 'clone', '-q', upstream, dest);
+    run(dest, 'config', 'user.email', 't@example.com');
+    run(dest, 'config', 'user.name', 't');
+    await mkdir(join(dest, 'docs'), { recursive: true });
+    await mkdir(join(dest, 'specs'), { recursive: true });
+    await writeFile(join(dest, 'docs', 'архітектура.md'), '# Архітектура\n');
+    await writeFile(join(dest, 'docs', 'notes.txt'), 'not markdown\n');
+    await writeFile(join(dest, 'specs', 'a.md'), '# A\n');
+    await writeFile(join(dest, 'specs', 'bin.md'), Buffer.from([0x23, 0x00, 0x41]));
+    await writeFile(join(dest, 'specs', 'latin1.md'), Buffer.from([0x23, 0x20, 0xe9, 0x0a]));
+    await writeFile(join(dest, 'big.md'), 'x'.repeat(70 * 1024));
+    // Glob chars in a real file name: `docs/[x].md` as a glob would also match `docs/x.md`.
+    await writeFile(join(dest, 'docs', '[x].md'), '# literal brackets\n');
+    await writeFile(join(dest, 'docs', 'x.md'), '# plain x\n');
+    run(dest, 'config', 'core.symlinks', 'true');
+    run(dest, 'add', '.');
+    const linkBlob = execFileSync(GIT, ['hash-object', '-w', '--stdin'], { cwd: dest, input: '../../../etc/passwd' })
+      .toString()
+      .trim();
+    run(dest, 'update-index', '--add', '--cacheinfo', `120000,${linkBlob},specs/link.md`);
+    run(dest, 'commit', '-q', '-m', 'docs');
+    sha = run(dest, 'rev-parse', 'HEAD');
+    run(dest, 'branch', 'feature');
+    client = new SimpleGitClient(cloneDir);
+  });
+
+  it('lists regular *.md blobs byte-exact (Cyrillic unquoted), without symlinks or other files', async () => {
+    const files = await client.listMarkdownFiles(ref, sha);
+    expect(files.sort()).toEqual(
+      [
+        'README.md',
+        'big.md',
+        'docs/[x].md',
+        'docs/x.md',
+        'docs/архітектура.md',
+        'specs/a.md',
+        'specs/bin.md',
+        'specs/latin1.md',
+      ].sort(),
+    );
+    expect(files).not.toContain('specs/link.md');
+  });
+
+  it('listMarkdownFiles returns [] for a non-sha ref or an unknown sha', async () => {
+    expect(await client.listMarkdownFiles(ref, 'HEAD')).toEqual([]);
+    expect(await client.listMarkdownFiles(ref, '--output=x')).toEqual([]);
+    expect(await client.listMarkdownFiles(ref, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toEqual([]);
+  });
+
+  it('listFiles (M5 onboarding) lists every regular blob byte-exact, Cyrillic unquoted, symlink excluded', async () => {
+    const files = await client.listFiles(ref, sha);
+    expect(files).toContain('docs/архітектура.md');
+    expect(files).toContain('docs/notes.txt');
+    expect(files).toContain('docs/[x].md');
+    expect(files).not.toContain('specs/link.md');
+    expect(files.some((f) => f.startsWith('"'))).toBe(false);
+    expect(files).toHaveLength(9);
+  });
+
+  it('listFiles returns [] for a non-sha ref or an unknown sha', async () => {
+    expect(await client.listFiles(ref, 'HEAD')).toEqual([]);
+    expect(await client.listFiles(ref, '--output=x')).toEqual([]);
+    expect(await client.listFiles(ref, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toEqual([]);
+  });
+
+  it('readBlob reads UTF-8 text, including a Cyrillic path', async () => {
+    expect(await client.readBlob(ref, sha, 'specs/a.md', 65536)).toEqual({ kind: 'ok', text: '# A\n' });
+    expect(await client.readBlob(ref, sha, 'docs/архітектура.md', 65536)).toEqual({ kind: 'ok', text: '# Архітектура\n' });
+  });
+
+  it('readBlob returns binary for a NUL byte or invalid UTF-8, too_large over maxBytes', async () => {
+    expect(await client.readBlob(ref, sha, 'specs/bin.md', 65536)).toEqual({ kind: 'binary' });
+    expect(await client.readBlob(ref, sha, 'specs/latin1.md', 65536)).toEqual({ kind: 'binary' });
+    expect(await client.readBlob(ref, sha, 'big.md', 65536)).toEqual({ kind: 'too_large' });
+  });
+
+  it.each([
+    ['missing file', 'specs/nope.md'],
+    ['symlink', 'specs/link.md'],
+    ['traversal', '../../etc/passwd'],
+    ['.git segment', '.git/config'],
+    ['leading dash', '-x.md'],
+    ['directory', 'specs'],
+    ['non-normalized path', './specs/a.md'],
+    ['glob wildcard', 'specs/*.md'],
+    ['root glob', '*.md'],
+    ['single-char glob', 'specs/?.md'],
+    ['pathspec magic', ':(top)specs/a.md'],
+    ['pathspec glob magic', ':(glob)specs/a.md'],
+  ])('readBlob returns not_found for %s', async (_label, path) => {
+    expect(await client.readBlob(ref, sha, path, 65536)).toEqual({ kind: 'not_found' });
+  });
+
+  it('readBlob treats glob characters in a path literally (never matches another file)', async () => {
+    expect(await client.readBlob(ref, sha, 'docs/[x].md', 65536)).toEqual({ kind: 'ok', text: '# literal brackets\n' });
+    expect(await client.readBlob(ref, sha, 'docs/x.md', 65536)).toEqual({ kind: 'ok', text: '# plain x\n' });
+  });
+
+  it('resolveBranch returns the branch tip sha, null for a missing or unsafe ref', async () => {
+    expect(await client.resolveBranch(ref, 'feature')).toBe(sha);
+    expect(await client.resolveBranch(ref, 'main')).toMatch(/^[0-9a-f]{40}$/);
+    expect(await client.resolveBranch(ref, 'no-such-branch')).toBeNull();
+    expect(await client.resolveBranch(ref, '-x')).toBeNull();
+    expect(await client.resolveBranch(ref, '--output=x')).toBeNull();
+    expect(await client.resolveBranch(ref, 'main~1')).toBeNull();
+    expect(await client.resolveBranch(ref, 'a..b')).toBeNull();
+  });
+});

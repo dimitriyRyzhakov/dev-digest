@@ -8,7 +8,7 @@ First matching rows add up; `security` is added to every code file on top.
 | `client/src/**/*.{ts,tsx}` (not `vendor/`) | ui | frontend-architecture, react-best-practices, next-best-practices |
 | `client/src/**/*.test.{ts,tsx}` | ui | + react-testing-library |
 | `client/src/vendor/**` | ui | zod |
-| `server/{src,test}/**/*.{ts,sql}`, `reviewer-core/{src,test}/**/*.ts` | backend | onion-architecture |
+| `server/{src,test}/**/*.{ts,sql}`, `reviewer-core/{src,test}/**/*.ts`, `mcp/{src,test}/**/*.ts` | backend | onion-architecture |
 | `…/routes.ts`, `server/src/app.ts`, `server/src/server.ts`, `server/src/platform/**` | backend | + fastify-best-practices |
 | `…/repository.ts`, `…/repository/**`, `server/src/db/**` | backend | + drizzle-orm-patterns |
 | `server/src/db/schema*`, `server/src/db/migrations/**` | backend | + postgresql-table-design |
@@ -23,6 +23,7 @@ First matching rows add up; `security` is added to every code file on top.
 | client | `pnpm typecheck` · `pnpm exec eslint --no-warn-ignored <files>` · `pnpm exec vitest related --run <files>` |
 | server or reviewer-core | server: `pnpm typecheck` · `pnpm lint:arch` · `pnpm exec vitest related --run --exclude '**/*.it.test.ts' <files>` |
 | reviewer-core or `server/src/vendor/shared/**` | reviewer-core: `pnpm typecheck` · `pnpm exec vitest related --run <files>` |
+| mcp, or `server/src/vendor/shared/**` when `mcp/node_modules` exists | mcp (npm): `npm run typecheck` · `npm run lint:arch` · `npm exec -- vitest related --run <files>` |
 
 `lint:arch` compares against `server/.dependency-cruiser-known-violations.json`, so only new
 violations fail. Integration tests (`*.it.test.ts`, Docker) stay in CI.

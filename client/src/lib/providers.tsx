@@ -12,6 +12,7 @@ import { ThemeProvider } from "./theme";
 import { RepoProvider } from "./repo-context";
 import { ToastProvider, notify } from "./toast";
 import { ApiError } from "./api";
+import { SILENT_ERROR_META } from "./query-meta";
 
 function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -38,8 +39,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
             if (status === 0 || status >= 500) notify.error(errorMessage(err));
           },
         }),
+        // A mutation that shows its own inline error opts out with
+        // `meta: { [SILENT_ERROR_META]: true }` (one message per failure).
         mutationCache: new MutationCache({
-          onError: (err) => notify.error(errorMessage(err)),
+          onError: (err, _vars, _ctx, mutation) => {
+            if (mutation.meta?.[SILENT_ERROR_META] === true) return;
+            notify.error(errorMessage(err));
+          },
         }),
       })
   );

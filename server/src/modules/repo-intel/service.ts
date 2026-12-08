@@ -742,6 +742,16 @@ export class RepoIntelService implements RepoIntel {
     }
     return paths;
   }
+
+  /** Files with indexed HTTP endpoints, highest-ranked first (onboarding tour facts). */
+  async getEndpoints(
+    repoId: string,
+    limit: number,
+  ): Promise<Array<{ file: string; endpoints: string[] }>> {
+    if (!this.container.config.repoIntelEnabled) return [];
+    if (limit <= 0) return [];
+    return this.repo.getEndpointFiles(repoId, limit);
+  }
 }
 
 /** How many top-ranked files seed `getCriticalPaths` dependency chains. */

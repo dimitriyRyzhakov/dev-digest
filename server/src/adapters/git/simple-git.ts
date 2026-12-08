@@ -10,6 +10,7 @@ import type {
   BlameLine,
   GitCommit,
   GitPathCommit,
+  GitBlobRead,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './diff-parser.js';
 
@@ -347,6 +348,100 @@ export class SimpleGitClient implements GitClient {
       return await g.raw(['cat-file', 'blob', blob]);
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * M5 project context — every regular-blob `*.md` path at commit `sha`.
+   * `ls-tree -r -z`: NUL-terminated, never C-quoted, so non-ASCII paths come
+   * back byte-exact. Symlinks (120000), submodules and trees are dropped.
+   * Returns `[]` on refusal or ANY git failure; never throws.
+   */
+  async listMarkdownFiles(repo: RepoRef, sha: string): Promise<string[]> {
+    return (await this.listFiles(repo, sha)).filter((path) => path.toLowerCase().endsWith('.md'));
+  }
+
+  /**
+   * M5 onboarding tour — every regular-blob path at commit `sha`. Same
+   * `ls-tree -r -z` parse as `listMarkdownFiles`: byte-exact non-ASCII paths,
+   * symlinks (120000), submodules and trees dropped. `[]` on refusal or ANY
+   * git failure; never throws.
+   */
+  async listFiles(repo: RepoRef, sha: string): Promise<string[]> {
+    if (!SHA_RE.test(sha)) return [];
+    try {
+      const raw = await this.git(repo).raw(['ls-tree', '-r', '-z', '--full-tree', sha]);
+      const out: string[] = [];
+      for (const entry of raw.split('\0')) {
+        const m = entry.match(/^(\d{6}) blob [0-9a-f]{40,64}\t(.+)$/s);
+        if (!m || (m[1] !== '100644' && m[1] !== '100755')) continue;
+        out.push(m[2]!);
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Commit sha at the tip of `branch`: `origin/<branch>` first, then
+   * `<branch>`. A ref that is not a plain branch name, or a missing branch,
+   * returns `null`; never throws.
+   */
+  async resolveBranch(repo: RepoRef, branch: string): Promise<string | null> {
+    if (!isSafeBranchRef(branch)) return null;
+    let g: SimpleGit;
+    try {
+      g = this.git(repo);
+    } catch {
+      return null;
+    }
+    // Full `refs/...` names: the argument can never start with `-`, and a tag or
+    // a sha with the same name as the branch is never picked up instead.
+    for (const candidate of [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]) {
+      try {
+        const sha = (await g.raw(['rev-parse', '--verify', '--quiet', `${candidate}^{commit}`])).trim();
+        if (/^[0-9a-f]{40,64}$/.test(sha)) return sha;
+      } catch {
+        // Missing ref → try the next form.
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Contained read of a regular blob at commit `sha` as UTF-8 text (same path
+   * and mode rules as `showFile`). `not_found` on refusal / missing path,
+   * `too_large` over `maxBytes`, `binary` for a NUL byte or invalid UTF-8.
+   * Never throws.
+   */
+  async readBlob(repo: RepoRef, sha: string, path: string, maxBytes: number): Promise<GitBlobRead> {
+    if (!SHA_RE.test(sha)) return { kind: 'not_found' };
+    const rel = safeBlobPath(path);
+    if (!rel || rel !== path) return { kind: 'not_found' };
+    try {
+      const g = this.git(repo);
+      // `:(literal)` — a path is a pathspec even after `--` (globs, `:(top)` magic),
+      // so a stored path must never match a different file (server/INSIGHTS 2026-12-02).
+      const entry = (
+        await g.raw(['ls-tree', '-z', '--full-tree', '--end-of-options', sha, '--', `:(literal)${rel}`])
+      ).replace(/\0+$/, '');
+      const m = entry.match(/^(\d{6}) blob ([0-9a-f]{40,64})\t([^\0]+)$/);
+      if (!m || (m[1] !== '100644' && m[1] !== '100755') || m[3] !== rel) return { kind: 'not_found' };
+      const blob = m[2]!;
+      const size = Number((await g.raw(['cat-file', '-s', blob])).trim());
+      if (!Number.isFinite(size)) return { kind: 'not_found' };
+      if (size > maxBytes) return { kind: 'too_large' };
+      const bytes: unknown = await g.binaryCatFile(['blob', blob]);
+      if (!Buffer.isBuffer(bytes)) return { kind: 'not_found' };
+      if (bytes.includes(0)) return { kind: 'binary' };
+      try {
+        return { kind: 'ok', text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+      } catch {
+        return { kind: 'binary' };
+      }
+    } catch {
+      return { kind: 'not_found' };
     }
   }
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Conformance, Onboarding, Eval, Memory, Conventions, Skills,
+ * Conformance, Onboarding Tour, Eval, Memory, Conventions, Skills,
  * Agents and their DTOs.
  */
 
@@ -25,26 +25,132 @@ export const Conformance = z.object({
 });
 export type Conformance = z.infer<typeof Conformance>;
 
-// ---- Onboarding ----
-export const OnboardingLink = z.object({
-  label: z.string(),
-  path: z.string(),
-});
-export type OnboardingLink = z.infer<typeof OnboardingLink>;
+// ---- Onboarding Tour (M5) ----
+// One stored tour per repo (`onboarding.json`). Every path / command in it was
+// grounded by the server against the files sent to the model; the model text
+// itself is untrusted (render Markdown escaped, Mermaid in strict mode).
+export const TourStatus = z.enum(['complete', 'skeleton', 'partial_index']);
+export type TourStatus = z.infer<typeof TourStatus>;
 
-export const OnboardingSection = z.object({
-  kind: z.string(),
+export const TourComplexity = z.enum(['low', 'medium', 'high']);
+export type TourComplexity = z.infer<typeof TourComplexity>;
+
+export const TourSectionId = z.enum([
+  'architecture',
+  'critical_paths',
+  'run_locally',
+  'reading_path',
+  'first_tasks',
+]);
+export type TourSectionId = z.infer<typeof TourSectionId>;
+
+/** Mermaid node class the model may use (`:::entry` etc.); the client styles each kind. */
+export const TourNodeKind = z.enum(['entry', 'layer', 'external']);
+export type TourNodeKind = z.infer<typeof TourNodeKind>;
+
+/** Why a section is incomplete or empty; shared by every section. */
+const TourSectionNotes = {
+  /** e.g. "index incomplete" — the section was built from facts only. */
+  incomplete_reason: z.string().nullable(),
+  /** `model_required` = the section has no deterministic fallback (skeleton). */
+  empty_reason: z.enum(['model_required']).nullable(),
+};
+
+export const TourDiagram = z.object({
+  mermaid: z.string(),
+  text_alternative: z.string(),
+});
+export type TourDiagram = z.infer<typeof TourDiagram>;
+
+export const TourArchitecture = z.object({
+  ...TourSectionNotes,
+  /** Markdown; null in a skeleton. */
+  prose: z.string().nullable(),
+  /** Null when absent or when it failed the flowchart validator. */
+  diagram: TourDiagram.nullable(),
+  stack: z.array(z.string()),
+  top_level: z.array(z.string()),
+});
+export type TourArchitecture = z.infer<typeof TourArchitecture>;
+
+export const TourCriticalPath = z.object({ path: z.string(), reason: z.string().nullable() });
+export type TourCriticalPath = z.infer<typeof TourCriticalPath>;
+
+export const TourRunStep = z.object({ command: z.string(), comment: z.string().nullable() });
+export type TourRunStep = z.infer<typeof TourRunStep>;
+
+export const TourReadingStep = z.object({ path: z.string(), why: z.string().nullable() });
+export type TourReadingStep = z.infer<typeof TourReadingStep>;
+
+export const TourFirstTask = z.object({
   title: z.string(),
-  body: z.string(), // markdown
-  diagram: z.string().nullish(), // mermaid
-  links: z.array(OnboardingLink),
+  path: z.string(),
+  complexity: TourComplexity,
 });
-export type OnboardingSection = z.infer<typeof OnboardingSection>;
+export type TourFirstTask = z.infer<typeof TourFirstTask>;
 
-export const Onboarding = z.object({
-  sections: z.array(OnboardingSection),
+export const TourSections = z.object({
+  architecture: TourArchitecture,
+  critical_paths: z.object({ ...TourSectionNotes, items: z.array(TourCriticalPath) }),
+  run_locally: z.object({ ...TourSectionNotes, items: z.array(TourRunStep) }),
+  reading_path: z.object({ ...TourSectionNotes, items: z.array(TourReadingStep) }),
+  first_tasks: z.object({ ...TourSectionNotes, items: z.array(TourFirstTask) }),
 });
-export type Onboarding = z.infer<typeof Onboarding>;
+export type TourSections = z.infer<typeof TourSections>;
+
+/** The stored tour (jsonb `onboarding.json`). A row that fails this parse reads as "no tour yet". */
+export const OnboardingTour = z.object({
+  status: TourStatus,
+  /** Why the tour is a skeleton / partial (model failure, index incomplete); null when complete. */
+  reason: z.string().nullable(),
+  /** Index commit the tour was built from (compare with `index.commit_sha` for staleness). */
+  commit_sha: z.string(),
+  /** ISO timestamp. */
+  generated_at: z.string(),
+  /** Model id; null for a skeleton built without a model answer. */
+  model: z.string().nullable(),
+  /** Provider-reported cost; null when the provider gives none. */
+  cost_usd: z.number().nullable(),
+  files_indexed: z.number().int(),
+  /** Items removed by grounding, caps or the input budget. */
+  dropped_count: z.number().int(),
+  sections: TourSections,
+});
+export type OnboardingTour = z.infer<typeof OnboardingTour>;
+
+/** repo-intel index status as the tour page sees it. */
+export const TourIndexStatus = z.enum(['full', 'partial', 'degraded', 'failed']);
+export type TourIndexStatus = z.infer<typeof TourIndexStatus>;
+
+/** GET /repos/:id/onboarding */
+export const OnboardingTourState = z.object({
+  /** Null = "no tour yet" (none stored, or stored in an old shape). */
+  tour: OnboardingTour.nullable(),
+  index: z.object({
+    indexed: z.boolean(),
+    status: TourIndexStatus.nullable(),
+    reason: z.string().nullable(),
+    /** Current index commit; null when not indexed. */
+    commit_sha: z.string().nullable(),
+    files_indexed: z.number().int(),
+  }),
+  generation: z.object({
+    running: z.boolean(),
+    job_id: z.string().nullable(),
+    /** Failure of the last generation that kept the previous tour. */
+    last_error: z.string().nullable(),
+    /** ISO timestamp. */
+    last_error_at: z.string().nullable(),
+  }),
+});
+export type OnboardingTourState = z.infer<typeof OnboardingTourState>;
+
+/** POST /repos/:id/onboarding/generate — 202 accepted / running, 200 not_indexed. */
+export const OnboardingGenerateResult = z.object({
+  state: z.enum(['accepted', 'running', 'not_indexed']),
+  job_id: z.string().nullable(),
+});
+export type OnboardingGenerateResult = z.infer<typeof OnboardingGenerateResult>;
 
 // ---- Eval ----
 export const EvalPerTrace = z.object({

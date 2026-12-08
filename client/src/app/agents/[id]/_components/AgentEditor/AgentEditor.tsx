@@ -9,8 +9,21 @@ import { Tabs } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab";
+import { ContextTab } from "./_components/ContextTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
+
+/** Body of the active tab; unknown keys fall back to Config. */
+function EditorTabBody({ agent, tab }: { agent: Agent; tab: string }) {
+  switch (tab) {
+    case "skills":
+      return <SkillsTab agent={agent} />;
+    case "context":
+      return <ContextTab agent={agent} />;
+    default:
+      return <ConfigTab agent={agent} />;
+  }
+}
 
 export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; onTab: (t: string) => void }) {
   const t = useTranslations("agents");
@@ -22,7 +35,7 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
       </div>
       <div style={s.body}>
         {/* key: a different agent remounts the tab with fresh state (no reset effect). */}
-        {tab === "skills" ? <SkillsTab key={agent.id} agent={agent} /> : <ConfigTab key={agent.id} agent={agent} />}
+        <EditorTabBody key={agent.id} agent={agent} tab={tab} />
       </div>
     </div>
   );

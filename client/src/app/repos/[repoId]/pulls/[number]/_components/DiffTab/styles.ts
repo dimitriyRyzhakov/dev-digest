@@ -13,6 +13,14 @@ export const s = {
   } satisfies CSSProperties,
   totals: { fontSize: 13, color: "var(--text-secondary)" } satisfies CSSProperties,
   notRun: { fontSize: 12.5, color: "var(--text-muted)", fontStyle: "italic" } satisfies CSSProperties,
+  notInDiff: {
+    margin: "0 0 12px",
+    padding: "8px 12px",
+    borderRadius: 8,
+    background: "var(--warn-bg)",
+    color: "var(--warn)",
+    fontSize: 12.5,
+  } satisfies CSSProperties,
   actions: {
     marginLeft: "auto",
     display: "inline-flex",

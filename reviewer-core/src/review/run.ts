@@ -7,7 +7,12 @@ import type {
   UnifiedDiff,
 } from '@devdigest/shared';
 import { Review as ReviewSchema } from '@devdigest/shared';
-import { assemblePrompt, type PromptIntent, type PromptSkill } from '../prompt.js';
+import {
+  assemblePrompt,
+  type ProjectDoc,
+  type PromptIntent,
+  type PromptSkill,
+} from '../prompt.js';
 import { groundFindings, groundingSummary } from '../grounding.js';
 import { reduceReviews, scoreFromFindings, sliceDiff } from './reduce.js';
 
@@ -22,7 +27,7 @@ import { reduceReviews, scoreFromFindings, sliceDiff } from './reduce.js';
  * (no DB, GitHub, fs, memory retrieval, intent, or persistence) — those stay in
  * the caller (server persists + streams SSE; runner posts + writes an artifact).
  *
- * Skill bodies / memory / specs are RESOLVED strings here: the caller turns
+ * Skill bodies / memory / project docs are RESOLVED values here: the caller turns
  * AgentManifest skill slugs into bodies (DB in the studio, fs in the runner).
  */
 
@@ -56,8 +61,12 @@ export interface ReviewInput {
   skills?: PromptSkill[];
   /** Curated memory items. */
   memory?: string[];
-  /** Project-context spec chunks (untrusted; delimiter-wrapped downstream). */
-  specs?: string[];
+  /**
+   * Attached project docs (M5), RESOLVED and truncated by the caller, in send
+   * order. Untrusted; rendered as one `## Project context` section in EVERY
+   * chunk's user message. Empty/undefined → section omitted.
+   */
+  specs?: ProjectDoc[];
   /**
    * Optional callers-of-changed-symbols digest (T1.3). Untrusted; rendered
    * before the diff section. Empty/undefined → section omitted.

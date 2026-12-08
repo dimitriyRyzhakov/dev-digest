@@ -9,7 +9,7 @@ import {
   SmartDiff,
   SmartDiffRole,
   Conformance,
-  Onboarding,
+  OnboardingTour,
   EvalRun,
   MemoryItem,
   RunTrace,
@@ -19,6 +19,8 @@ import {
   PrIntentRecord,
   PrIntentResponse,
   FEATURE_MODELS,
+  ContextAttachmentsInput,
+  ProjectDocList,
 } from '@devdigest/shared';
 
 /**
@@ -148,11 +150,12 @@ describe('AI contracts parse fixtures', () => {
         completeness_pct: 80,
       }),
     ).not.toThrow();
-    expect(() =>
-      Onboarding.parse({
+    // M5: the pre-feature onboarding shape no longer parses (AC-10 → "no tour yet").
+    expect(
+      OnboardingTour.safeParse({
         sections: [{ kind: 'architecture', title: 'T', body: 'b', links: [] }],
-      }),
-    ).not.toThrow();
+      }).success,
+    ).toBe(false);
     expect(() =>
       EvalRun.parse({
         recall: 0.82,
@@ -265,6 +268,87 @@ describe('M3 intent contracts', () => {
     const def = FEATURE_MODELS.find((f) => f.id === 'review_intent');
     expect(def?.defaultProvider).toBe('openrouter');
     expect(def?.defaultModel).toBe('deepseek/deepseek-v4-flash');
+  });
+});
+
+describe('M5 project context contracts', () => {
+  const preFeatureTrace = {
+    config: { agent: 'a', model: 'm' },
+    stats: { duration_ms: 1, tokens_in: 0, tokens_out: 0, findings: 0, grounding: '0/0 passed' },
+    prompt_assembly: { system: 's', user: 'u' },
+    tool_calls: [],
+    raw_output: '',
+    memory_pulled: [],
+    specs_read: ['docs/intent-spec.md'],
+    log: [],
+  };
+
+  it('a pre-feature trace without project context still parses', () => {
+    const t = RunTrace.parse(preFeatureTrace);
+    expect(t.project_context).toBeUndefined();
+    expect(t.project_context_unavailable).toBeUndefined();
+    expect(t.specs_read).toEqual(['docs/intent-spec.md']);
+  });
+
+  it('a trace with project context entries parses', () => {
+    const t = RunTrace.parse({
+      ...preFeatureTrace,
+      prompt_assembly: { system: 's', user: 'u', specs: '## Project context' },
+      project_context: [
+        {
+          path: 'docs/архітектура.md',
+          source_kind: 'agent',
+          source_name: 'Reviewer',
+          commit_sha: 'abc123',
+          tokens: 120,
+          truncated: false,
+          status: 'sent',
+        },
+        {
+          path: 'specs/big.md',
+          source_kind: 'skill',
+          source_name: 'security',
+          commit_sha: 'abc123',
+          tokens: 9000,
+          truncated: true,
+          status: 'skipped',
+          skip_reason: 'budget',
+        },
+      ],
+    });
+    expect(t.project_context).toHaveLength(2);
+    expect(t.project_context?.[1]?.skip_reason).toBe('budget');
+  });
+
+  it('a trace with project context unavailable parses; an unknown reason is rejected', () => {
+    expect(
+      RunTrace.parse({ ...preFeatureTrace, project_context: [], project_context_unavailable: 'no_clone' })
+        .project_context_unavailable,
+    ).toBe('no_clone');
+    expect(
+      RunTrace.safeParse({ ...preFeatureTrace, project_context_unavailable: 'other' }).success,
+    ).toBe(false);
+  });
+
+  it('ProjectDocList parses a scanned list', () => {
+    const list = ProjectDocList.parse({
+      state: 'ok',
+      commit_sha: 'abc123',
+      scanned_at: '2026-12-06T00:00:00.000Z',
+      total_found: 1,
+      docs: [
+        { path: 'INSIGHTS.md', category: 'insights', size_bytes: 10, tokens: 5, truncated: false, unreadable: null },
+      ],
+      used_by: { 'INSIGHTS.md': { agents: 1, skills: 0 } },
+    });
+    expect(list.docs[0]?.category).toBe('insights');
+  });
+
+  it('ContextAttachmentsInput rejects duplicate paths and more than 500 paths', () => {
+    expect(ContextAttachmentsInput.safeParse({ repo_id: 'r1', paths: ['a.md', 'b.md'] }).success).toBe(true);
+    expect(ContextAttachmentsInput.safeParse({ repo_id: 'r1', paths: ['a.md', 'a.md'] }).success).toBe(false);
+    const many = Array.from({ length: 501 }, (_, i) => `d${i}.md`);
+    expect(ContextAttachmentsInput.safeParse({ repo_id: 'r1', paths: many }).success).toBe(false);
   });
 });
 

@@ -11,7 +11,10 @@ import { agentKeys, useUpdateAgent } from "./agents";
 import { coreKeys, usePrIdByNumber } from "./core";
 import {
   reviewKeys,
+  useBriefGenerating,
+  useGenerateBrief,
   usePrBlast,
+  usePrBrief,
   usePrHistory,
   usePrIntent,
   usePrRunsRefresh,
@@ -20,8 +23,10 @@ import {
   useRefreshOnRunsSettled,
 } from "./reviews";
 import { repoIntelKeys } from "./repo-intel";
+import { SILENT_ERROR_META } from "@/lib/query-meta";
 import { traceKeys } from "./trace";
 import { skillKeys, useSetAgentSkills } from "./skills";
+import { onboardingKeys, TOUR_POLL_MS, useGenerateTour, useOnboardingTour } from "./onboarding";
 
 function setup() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -232,6 +237,82 @@ describe("usePrSmartDiff", () => {
   });
 });
 
+describe("usePrBrief / useGenerateBrief (M5)", () => {
+  const brief = {
+    summary: "Adds a rate limiter.",
+    risks: [],
+    review_focus: [{ file: "src/a.ts", line: 3, reason: "the limiter" }],
+    head_sha: "abc1234",
+    missing_inputs: [],
+    model: "gpt-4.1",
+    cost_usd: 0.001,
+    tokens_in: 1200,
+    tokens_out: 300,
+    generated_at: "2026-12-07T10:00:00Z",
+  };
+
+  it("keys on the PR and GETs /pulls/:id/brief", async () => {
+    expect(reviewKeys.brief("pr1")).toEqual(["pr-brief", "pr1"]);
+    const fetchSpy = mockFetchJson({ brief: null });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => usePrBrief("pr1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ brief: null });
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/brief$/);
+  });
+
+  it("does not fetch without a prId", () => {
+    const fetchSpy = mockFetchJson({});
+    const { wrapper } = setup();
+    renderHook(() => usePrBrief(null), { wrapper });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("POSTs /pulls/:id/brief and writes the returned brief into the cache", async () => {
+    const fetchSpy = mockFetchJson({ brief });
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => useGenerateBrief("pr1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/pulls\/pr1\/brief$/);
+    expect((init as RequestInit).method).toBe("POST");
+    expect(qc.getQueryData(reviewKeys.brief("pr1"))).toEqual({ brief });
+  });
+
+  it("opts out of the global error toast (PrBriefCard shows the failure inline)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "llm_error", message: "boom" } }), { status: 502 }),
+    );
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => useGenerateBrief("pr1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync().catch(() => undefined);
+    });
+    const [mutation] = qc.getMutationCache().getAll();
+    expect(mutation?.meta?.[SILENT_ERROR_META]).toBe(true);
+  });
+
+  it("useBriefGenerating is true while a generation of that PR runs", async () => {
+    let resolve: (r: Response) => void = () => {};
+    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ gen: useGenerateBrief("pr1"), running: useBriefGenerating("pr1"), other: useBriefGenerating("pr2") }),
+      { wrapper },
+    );
+    expect(result.current.running).toBe(false);
+    act(() => result.current.gen.mutate());
+    await waitFor(() => expect(result.current.running).toBe(true));
+    expect(result.current.other).toBe(false);
+    await act(async () => {
+      resolve(new Response(JSON.stringify({ brief }), { status: 200 }));
+    });
+    await waitFor(() => expect(result.current.running).toBe(false));
+  });
+});
+
 describe("usePrIdByNumber", () => {
   it("resolves the route's PR number to the row uuid from the pulls list", async () => {
     mockFetchJson([
@@ -298,5 +379,70 @@ describe("useSetAgentSkills", () => {
         { skill_id: "s1", enabled: false },
       ],
     });
+  });
+});
+
+describe("useOnboardingTour / useGenerateTour (M5)", () => {
+  const tourState = (running: boolean) => ({
+    tour: null,
+    index: { indexed: true, status: "full", reason: null, commit_sha: "abc", files_indexed: 10 },
+    generation: { running, job_id: running ? "j1" : null, last_error: null, last_error_at: null },
+  });
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("keys on the repo and GETs /repos/:id/onboarding", async () => {
+    expect(onboardingKeys.tour("r1")).toEqual(["onboarding-tour", "r1"]);
+    const fetchSpy = mockFetchJson(tourState(false));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useOnboardingTour("r1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/repos\/r1\/onboarding$/);
+  });
+
+  it("polls while a generation job runs and stops once it is idle", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json(tourState(true)))
+      .mockResolvedValue(json(tourState(false)));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useOnboardingTour("r1"), { wrapper });
+    await waitFor(() => expect(result.current.data?.generation.running).toBe(true));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TOUR_POLL_MS + 100);
+    });
+    await waitFor(() => expect(result.current.data?.generation.running).toBe(false));
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TOUR_POLL_MS * 3);
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fetch without a repoId", () => {
+    const fetchSpy = mockFetchJson({});
+    const { wrapper } = setup();
+    renderHook(() => useOnboardingTour(null), { wrapper });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("POSTs /repos/:id/onboarding/generate and invalidates the tour key", async () => {
+    const fetchSpy = mockFetchJson({ state: "accepted", job_id: "j1" });
+    const { qc, wrapper } = setup();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useGenerateTour("r1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/repos\/r1\/onboarding\/generate$/);
+    expect((init as RequestInit).method).toBe("POST");
+    expect(spy).toHaveBeenCalledWith({ queryKey: onboardingKeys.tour("r1") });
   });
 });

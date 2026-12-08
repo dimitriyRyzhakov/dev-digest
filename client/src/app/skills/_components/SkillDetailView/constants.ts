@@ -10,6 +10,7 @@ export interface SkillTab {
 /** Skill editor tabs (design: Config · Preview · Versions · Stats). Evals arrive with the eval milestone. */
 export const TABS: readonly SkillTab[] = [
   { key: "config", labelKey: "detail.tabs.config", icon: "Settings" },
+  { key: "context", labelKey: "detail.tabs.context", icon: "Folder" },
   { key: "preview", labelKey: "detail.tabs.preview", icon: "Eye" },
   { key: "versions", labelKey: "detail.tabs.versions", icon: "GitCommit" },
   { key: "stats", labelKey: "detail.tabs.stats", icon: "BarChart" },

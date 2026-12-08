@@ -73,6 +73,7 @@ flowchart TB
     intent["intent (M3)<br/>/pulls/:id/intent"]
     smartDiff["smart-diff (M3)<br/>/pulls/:id/smart-diff"]
     blast["blast (M4)<br/>/pulls/:id/blast · /pulls/:id/history"]
+    brief["brief (M5)<br/>/pulls/:id/brief"]
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/skills"]
@@ -81,6 +82,7 @@ flowchart TB
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
+    onboarding["onboarding (M5)<br/>/repos/:id/onboarding · /repos/:id/onboarding/generate"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
@@ -195,6 +197,58 @@ Data flow, mapping, degraded reasons and history caps:
 [docs/blast-radius.md](docs/blast-radius.md). Facade rules:
 [src/modules/repo-intel/README.md](src/modules/repo-intel/README.md#getblastradius-m4).
 Spec: [specs/M4-blast-radius.md](specs/M4-blast-radius.md).
+
+## Project context (M5)
+
+`modules/project-context/` scans a repo's tracked `*.md` files, lets you attach them to agents and
+skills per repo (ordered), and a review run sends the attached docs, read from the PR's base branch, as
+one untrusted `## Project context` block. No model call is added.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/repos/:id/context` | `ProjectDocList` from the stored scan (`state`: `ok` / `not_cloned` / `never_scanned`), ≤ 500 docs, `total_found`, `used_by` counts |
+| POST | `/repos/:id/context/refresh` | sync the clone to the default branch, rescan; a sync failure keeps the old scan |
+| GET | `/repos/:id/context/doc?path=` | `ProjectDocPreview`; 404 for a path not in the scan, 422 over 64 KB or binary |
+| GET · PUT | `/agents/:id/context` | `?repo_id=` on GET; PUT body `{ repo_id, paths[] }`; versions unchanged |
+| GET · PUT | `/skills/:id/context` | same |
+
+Tables: `project_doc_scans`, `agent_doc_attachments`, `skill_doc_attachments`. The run trace gets
+`project_context` entries and `project_context_unavailable`. Details (scan, limits, run flow, prompt):
+[docs/project-context.md](docs/project-context.md). Spec:
+[../specs/M5-2026-12-06-2-project-context.md](../specs/M5-2026-12-06-2-project-context.md).
+
+## Onboarding tour (M5)
+
+`modules/onboarding/` builds a five-section tour of a repo (architecture, critical paths, run locally,
+reading path, first tasks) as a background job: deterministic facts from the repo-intel index and git,
+one `onboarding` feature-model call, then code grounds every path and command against the sent files.
+Without a usable model result it stores a skeleton built from the facts.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/repos/:id/onboarding` | `OnboardingTourState` (`tour`, `index`, `generation`); DB only; 404 outside the workspace |
+| POST | `/repos/:id/onboarding/generate` | `OnboardingGenerateResult`; 202 `accepted` / `running`, 200 `not_indexed`; 3/min |
+
+Table `onboarding` (+ `last_error`, `last_error_at`). Details (flow, modes, grounding, trust model):
+[docs/onboarding-tour.md](docs/onboarding-tour.md). Spec:
+[../specs/M5-2026-12-06-3-onboarding-tour.md](../specs/M5-2026-12-06-3-onboarding-tour.md).
+
+## PR Brief (M5)
+
+`modules/brief/` generates an on-demand brief of a PR (summary, ≤ 6 risk areas, ≤ 5 review-focus
+items) with one `risk_brief` feature-model call over prepared facts (intent, blast radius, smart-diff
+roles, per-file stats, PR text, linked issues, docs attached to any agent of the repo; never hunk
+bodies, ≤ 8 000 input tokens). Code drops items whose file is in neither the PR nor the blast map and
+nulls lines outside the changed hunks.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pulls/:id/brief` | `PrBriefResponse` (`{ brief: null }` until generated); DB only, whatever the head SHA; 404 outside the workspace |
+| POST | `/pulls/:id/brief` | `PrBriefResponse`; synchronous, stored with the PR head SHA; a concurrent POST for the same PR joins the running generation; 5/min; 504 `brief_timeout` / 502 `llm_error` (old brief kept) |
+
+Table `pr_brief` (`json` = `PrBrief`). Details (flow, budget cut order, grounding, trust model):
+[docs/pr-brief.md](docs/pr-brief.md). Spec:
+[../specs/M5-2026-12-07-pr-brief.md](../specs/M5-2026-12-07-pr-brief.md).
 
 ## Review context (non-obvious)
 

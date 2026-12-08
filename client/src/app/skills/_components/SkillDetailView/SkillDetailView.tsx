@@ -1,5 +1,5 @@
 /* SkillDetailView — /skills/:id: skill list on the left; on the right the
-   skill header and tabs Config · Preview · Versions · Stats (?tab=), the same
+   skill header and tabs Config · Context · Preview · Versions · Stats (?tab=), the same
    screen shape as /agents/:id. Everything is inline — no dialogs. */
 "use client";
 
@@ -13,6 +13,7 @@ import { SkillTypeBadge } from "@/components/skill-type-badge";
 import { isExternalSkill } from "@/lib/skills";
 import { SkillEditor } from "../SkillEditor";
 import { SkillsWorkspace } from "../SkillsWorkspace";
+import { ContextTab } from "./_components/ContextTab";
 import { PreviewTab } from "./_components/PreviewTab";
 import { StatsTab } from "./_components/StatsTab";
 import { VersionsTab } from "./_components/VersionsTab";
@@ -79,6 +80,7 @@ export function SkillDetailView({ id }: { id: string }) {
       {tab === "config" && <SkillEditor key={skill.id} skill={skill} />}
       {tab !== "config" && (
         <div style={s.tabBody}>
+          {tab === "context" && <ContextTab key={skill.id} skill={skill} />}
           {tab === "preview" && <PreviewTab skill={skill} />}
           {tab === "versions" && <VersionsTab key={skill.id} skill={skill} />}
           {tab === "stats" && <StatsTab skill={skill} />}

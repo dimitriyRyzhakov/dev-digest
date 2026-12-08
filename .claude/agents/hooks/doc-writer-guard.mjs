@@ -11,7 +11,7 @@ const ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const DENY_BASENAMES = new Set(['insights.md', 'agents.md', 'claude.md']);
 const DENY_PREFIXES = [/^\.claude\//, /^\.github\//, /^\.cursor\//, /(^|\/)node_modules\//, /^client\/src\/vendor\//, /(^|\/)specs\//];
 
-const PKG = '(?:server|client|reviewer-core|e2e)';
+const PKG = '(?:server|client|reviewer-core|e2e|mcp)';
 const ALLOW = [
   /^README\.md$/,
   new RegExp(`^${PKG}/README\\.md$`),

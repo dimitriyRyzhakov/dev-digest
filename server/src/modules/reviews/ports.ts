@@ -1,12 +1,14 @@
 import type {
   IntentTraceSnapshot,
   PrIntentRecord,
+  ProjectContextEntry,
+  ProjectContextUnavailable,
   ReviewRecord,
   RunEventKind,
   RunSummary,
   UnifiedDiff,
 } from '@devdigest/shared';
-import type { PromptIntent } from '@devdigest/reviewer-core';
+import type { ProjectDoc, PromptIntent } from '@devdigest/reviewer-core';
 
 /**
  * Ports the review run consumes from other modules, declared here (where they
@@ -57,6 +59,37 @@ export interface PrIntentResolver {
   toPromptIntent(intent: ResolvedPrIntent): PromptIntent;
   /** The run trace's `intent` snapshot. */
   toTraceSnapshot(intent: ResolvedPrIntent): IntentTraceSnapshot;
+}
+
+/** Log surface the project-context step writes to (the per-run RunLogger). */
+export interface ProjectContextStepLog {
+  info(msg: string): void;
+  error(msg: string): void;
+}
+
+/** Inputs of the project-context step (M5); no DB row types cross the port. */
+export interface ProjectContextRunInput {
+  agentId: string;
+  agentName: string;
+  repo: { id: string; owner: string; name: string; clonePath: string | null };
+  /** The PR's base branch; docs are read from its tip. */
+  base: string;
+  /** Skills this run sends, in link order. */
+  sentSkills: { id: string; name: string }[];
+  /** The PR's raw unified diff (headers only are read, for change warnings). */
+  rawDiff: string;
+}
+
+/** Per-agent review step (M5): resolve the attached project docs for one run. */
+export interface ProjectContextResolver {
+  resolveForRun(
+    input: ProjectContextRunInput,
+    log: ProjectContextStepLog,
+  ): Promise<{
+    docs: ProjectDoc[];
+    entries: ProjectContextEntry[];
+    unavailable: ProjectContextUnavailable | null;
+  }>;
 }
 
 /** Read side of a single run (`GET /runs/:id`); contract types only. */

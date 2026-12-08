@@ -7,6 +7,7 @@ import {
   DiffViewer,
   type DiffCommentApi,
   type DiffFindingApi,
+  type DiffFocus,
 } from "@/components/diff-viewer";
 import {
   usePrComments,
@@ -25,6 +26,7 @@ import {
   diffTotals,
   findingsByPath,
   hasReviewRun,
+  isFocusMissing,
   latestReviewFindings,
   orderBySmartDiff,
 } from "./helpers";
@@ -37,9 +39,11 @@ interface DiffTabProps {
   canComment?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Deep link from the PR Brief (?file=…&line=…): open that file and scroll to the line. */
+  focus?: DiffFocus | null;
 }
 
-export function DiffTab({ prId, files, canComment, repoFullName, headSha }: DiffTabProps) {
+export function DiffTab({ prId, files, canComment, repoFullName, headSha, focus }: DiffTabProps) {
   const t = useTranslations("prReview.smartDiff");
   const { data: comments } = usePrComments(prId);
   const create = useCreatePrComment(prId);
@@ -64,6 +68,7 @@ export function DiffTab({ prId, files, canComment, repoFullName, headSha }: Diff
   const totals = diffTotals(files);
   // Smart Diff loading / failed → the flat GitHub-order list, so the tab always works.
   const groups = order === "smart" && smartDiff.data ? orderBySmartDiff(files, smartDiff.data) : null;
+  const focusMissing = isFocusMissing(focus, files);
 
   const commenting: DiffCommentApi = {
     comments: comments ?? [],
@@ -121,6 +126,11 @@ export function DiffTab({ prId, files, canComment, repoFullName, headSha }: Diff
           </div>
         </div>
       </div>
+      {focusMissing && (
+        <div role="status" style={s.notInDiff}>
+          {t("fileNotInDiff")}
+        </div>
+      )}
       {groups ? (
         <div style={s.groups}>
           {groups.map((g) => (
@@ -131,11 +141,12 @@ export function DiffTab({ prId, files, canComment, repoFullName, headSha }: Diff
               commenting={commenting}
               findings={findingApi}
               openFindings={groupSummary(g.files, byPath)}
+              focus={focus}
             />
           ))}
         </div>
       ) : (
-        <DiffViewer files={files} commenting={commenting} findings={findingApi} />
+        <DiffViewer files={files} commenting={commenting} findings={findingApi} focus={focus} />
       )}
     </section>
   );
