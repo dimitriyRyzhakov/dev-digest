@@ -28,7 +28,9 @@ A spec says WHAT and WHY; HOW (files, layers, steps) belongs to the plan.
 `draft` (spec-creator) → `approved` (main session, only on the user's explicit yes) →
 `implemented` (main session, after `plan-verifier` PASS). Exactly one `Status:` line.
 An approved or implemented spec is never rewritten: a changed decision is a new spec with
-`Supersedes: <path>`. The planner plans only from `approved`.
+`Supersedes: <path>`. The planner plans only from `approved`. A spec that still contains
+`[NEEDS CLARIFICATION` is not approved: the main session greps for it first and asks the user
+the matching `OQ-<n>`.
 
 ## Template
 
@@ -80,6 +82,10 @@ Designs: <Figma link + exported frame paths | —>
 ## Open questions
 - OQ-1: <question> — owner: <user | planner> | —
 ```
+
+- **Undecided points.** Where the spec needs a decision the user has not made, write
+  `[NEEDS CLARIFICATION: OQ-<n> — <what is unknown>]` in place (AC, NFR, EC…) and add `OQ-<n>` to
+  `## Open questions`. Never a plausible guess instead.
 
 - **Priorities.** P1 = the smallest slice that is worth shipping alone (MVP); P2 / P3 build on it.
   Each story is independently testable — the planner may slice and order work by it.
@@ -138,3 +144,4 @@ restate them as AC. Mention one only when this feature depends on it in a specif
 - Each US → ≥ 1 AC; each EC → AC or Non-goal; each SC is measurable.
 - Every cited contract / endpoint / table / hook was found in the repo, or marked new.
 - Project conventions are not restated as AC.
+- Every `[NEEDS CLARIFICATION: OQ-<n> …]` has its `OQ-<n>` in `## Open questions`.
