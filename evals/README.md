@@ -521,6 +521,8 @@ Cheap and orthogonal; the `TrendReporter` keeps writing test-level outcome rows 
 | `OPENROUTER_API_KEY` | — | required when `EVAL_BACKEND=openrouter`; also in `~/.devdigest/secrets.json` |
 | `OPENROUTER_BASE_URL` | OpenRouter | override to point at a local LiteLLM proxy for non-Anthropic tool-tier models |
 | `EVAL_MAX_TURNS` | `8` | max agent turns per case |
+| `EVAL_MAX_OUTPUT_TOKENS` | `8192` | `max_tokens` for direct OpenRouter content calls (skill tier) |
+| `EVAL_JUDGE_MAX_OUTPUT_TOKENS` | `2048` | `max_tokens` for the LLM judge |
 | `EVAL_CONFIG` | `candidate` | `benchmark` sets this to `baseline` to skip artifact injection |
 | `EVAL_QUIET` | unset | suppress per-run trace spam during multi-run aggregation |
 

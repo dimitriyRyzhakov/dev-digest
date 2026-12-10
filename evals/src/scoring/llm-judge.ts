@@ -5,7 +5,7 @@
  * rest, since on a shared subscription the families overlap.
  */
 
-import { EVAL_JUDGE_MODEL } from "../config.js";
+import { EVAL_JUDGE_MODEL, JUDGE_MAX_OUTPUT_TOKENS } from "../config.js";
 import { runContent } from "../runtime/dispatch.js";
 
 const JUDGE_RUBRIC =
@@ -54,13 +54,14 @@ export async function llmJudge(output: string, practices: string[], model = EVAL
   const listed = practices.map((p, i) => `${i + 1}. ${p}`).join("\n");
   const prompt = `${JUDGE_RUBRIC}\n\n## PRACTICES\n${listed}\n\n## OUTPUT\n${output}\n\nReturn the JSON now.`;
 
-  let res = await runContent(prompt, { allowedTools: [], maxTurns: 1, model });
+  const maxTokens = JUDGE_MAX_OUTPUT_TOKENS;
+  let res = await runContent(prompt, { allowedTools: [], maxTurns: 1, model, maxTokens });
   let results = parseVerdict(res.text);
   if (!results) {
     const correction =
       `${prompt}\n\nYour previous reply was NOT valid JSON. Reply with ONLY the minified JSON ` +
       "object matching the schema — no markdown fences, no prose before or after.";
-    res = await runContent(correction, { allowedTools: [], maxTurns: 1, model });
+    res = await runContent(correction, { allowedTools: [], maxTurns: 1, model, maxTokens });
     results = parseVerdict(res.text);
   }
   if (!results) throw new Error(`judge returned no parseable JSON after retry: ${res.text.slice(0, 200)}`);

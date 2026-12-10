@@ -9,6 +9,12 @@
 export const EVAL_MODEL = process.env.EVAL_MODEL ?? "claude-haiku-4-5";
 export const EVAL_JUDGE_MODEL = process.env.EVAL_JUDGE_MODEL ?? "claude-sonnet-5";
 export const MAX_TURNS = Number(process.env.EVAL_MAX_TURNS ?? "8");
+// Output-token caps for direct OpenRouter calls. Without max_tokens OpenRouter reserves the model's
+// full output window (64k for Haiku 4.5) against the key's credit on every request, so a nearly
+// spent key starts failing with 402 long before it is empty. A verdict is small JSON; a skill
+// answer is a test file or two.
+export const MAX_OUTPUT_TOKENS = Number(process.env.EVAL_MAX_OUTPUT_TOKENS ?? "8192");
+export const JUDGE_MAX_OUTPUT_TOKENS = Number(process.env.EVAL_JUDGE_MAX_OUTPUT_TOKENS ?? "2048");
 
 // --- Configuration tag ------------------------------------------------------
 // "candidate" = artifact injected (normal). "baseline" = no artifact (benchmark lift baseline).

@@ -34,6 +34,9 @@ export interface RunOptions {
   maxTurns?: number;
   cwd?: string;
   model?: string;
+  /** Output-token cap. Honoured by the direct OpenRouter content runner; the Agent SDK path uses
+   *  CLAUDE_CODE_MAX_OUTPUT_TOKENS from the environment instead. */
+  maxTokens?: number;
   /** ["project"] loads on-disk CLAUDE.md + skills/agents; default [] keeps the run isolated. */
   settingSources?: Array<"user" | "project" | "local">;
   /**
