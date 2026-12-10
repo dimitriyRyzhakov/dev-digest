@@ -6,6 +6,10 @@
 #   agents   — evals of the CHANGED subagents only. Blocking.
 #   workflow — the live-harness workflow tier. Informational: never blocks the PR.
 #
+# Budget: skills/agents gate on the WHOLE PR diff (a failing suite must not turn green just because
+# a later push did not touch it). The non-blocking workflow tier is the most expensive one, so on a
+# follow-up push it runs only when that push itself changes the harness (base: the previous head).
+#
 # Inference goes through OpenRouter (repo Actions secret OPENROUTER_API_KEY), no proxy needed:
 #   skills (content tier, direct OpenAI-format call) → deepseek/deepseek-chat
 #   agents + workflow (Agent SDK via OpenRouter's Anthropic Skin) → anthropic/claude-haiku-4.5
@@ -31,6 +35,8 @@ env:
   EVAL_BACKEND: openrouter
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   EVAL_QUIET: '1'
+  # Agent SDK (tool tiers) output cap; the direct OpenRouter calls use EVAL_*MAX_OUTPUT_TOKENS.
+  CLAUDE_CODE_MAX_OUTPUT_TOKENS: '8192'
 
 jobs:
   changes:
@@ -39,7 +45,7 @@ jobs:
     outputs:
       skills: ${{ steps.detect.outputs.skills }}
       agents: ${{ steps.detect.outputs.agents }}
-      run_workflow: ${{ steps.detect.outputs.run_workflow }}
+      run_workflow: ${{ steps.push.outputs.run_workflow }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,11 +76,28 @@ jobs:
         id: detect
         run: node evals/scripts/ci-detect.mjs
 
+      # Workflow tier: only what THIS push changed. Falls back to the whole PR diff on open/reopen,
+      # on a manual run, or when the previous head is gone (force-push).
+      - name: Workflow tier — changes in this push
+        id: push
+        env:
+          ACTION: ${{ github.event.action }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$ACTION" = "synchronize" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" > push.txt
+          else
+            cp changed.txt push.txt
+          fi
+          CHANGED_FILES="$(cat push.txt)" GITHUB_OUTPUT=push.out node evals/scripts/ci-detect.mjs 2>/dev/null
+          grep '^run_workflow=' push.out >> "$GITHUB_OUTPUT"
+
       - name: Summary
         env:
           SKILLS: ${{ steps.detect.outputs.skills }}
           AGENTS: ${{ steps.detect.outputs.agents }}
-          RUN_WORKFLOW: ${{ steps.detect.outputs.run_workflow }}
+          RUN_WORKFLOW: ${{ steps.push.outputs.run_workflow }}
           SKIPPED_SKILLS: ${{ steps.detect.outputs.skipped_skills }}
           SKIPPED_AGENTS: ${{ steps.detect.outputs.skipped_agents }}
         run: |
