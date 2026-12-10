@@ -42,6 +42,24 @@ Rate limit: `POST /pulls/:id/review` — 120/min globally.
 | `PUT` | `/agents/:id` | Update agent |
 | `DELETE` | `/agents/:id` | Delete agent |
 
+### Evals
+
+Contracts: `server/src/vendor/shared/contracts/eval-pipeline.ts`. Case create/update bodies are limited to 2 MiB; starting a run is rate limited (10/min) and replies `202`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/agents/:id/eval-cases` | List cases + dataset version |
+| `POST` | `/agents/:id/eval-cases` | Create case (201; 409 `existing_case_id` on duplicate source finding) |
+| `GET` | `/eval-cases/:id?agent_id=` | One case |
+| `PUT` | `/eval-cases/:id?agent_id=` | Replace case (bumps dataset version) |
+| `DELETE` | `/eval-cases/:id?agent_id=` | Delete case, returns `{ dataset_version }` |
+| `GET` | `/findings/:id/eval-draft?agent_id=` | Prefilled case from a triaged finding (422 with reason if not replayable) |
+| `POST` | `/agents/:id/eval-runs` | Start run (202; 409 `active_run_id`; 422 empty set) |
+| `GET` | `/agents/:id/eval-runs?limit=` | Runs, newest first (limit 1-200, default 20) |
+| `GET` | `/eval-runs/:id` | Run detail + per-case results |
+| `GET` | `/eval-runs/compare?a=&b=` | Compare two completed runs of one agent |
+| `GET` | `/eval/dashboard` | Per-agent latest metrics, trend, recent runs |
+
 ### Repo Intel
 
 | Method | Path | Description |

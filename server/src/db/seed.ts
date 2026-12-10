@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createDb, type Db } from "./client.js";
 import * as t from "./schema.js";
 import { eq, and } from "drizzle-orm";
+import { seedEvalCases } from "./seed-eval.js";
 
 /**
  * Seed the starter's demo data. Idempotent: re-running upserts the default
@@ -650,6 +651,8 @@ For each finding cite the exact file:line and suggest a backwards-compatible alt
       }
     }
   }
+
+  await seedEvalCases(db, workspaceId);
 
   return { workspaceId, userId };
 }

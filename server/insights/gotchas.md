@@ -18,7 +18,9 @@
 
 ## The DB schema has many empty tables
 
-Tables like `skills`, `memory_items`, `eval_cases`, `blast_radius` are fully defined in the schema and migrations, but empty. They are stubs for future course lessons. Do not delete or rename them — they will be filled in later lessons.
+Tables like `skills`, `memory_items`, `blast_radius` are fully defined in the schema and migrations, but empty. They are stubs for future course lessons. Do not delete or rename them — they will be filled in later lessons.
+
+Filled by L06 (eval pipeline): `eval_cases`, `eval_runs`, `eval_run_results` are live; do not delete.
 
 ## reviewer-core is consumed as raw TypeScript — no dist/
 

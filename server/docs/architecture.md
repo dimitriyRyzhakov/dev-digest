@@ -66,8 +66,8 @@ ReviewService.run()
 
 Drizzle ORM + PostgreSQL + pgvector. Tables are pre-defined for all course lessons — many are empty stubs today.
 
-**Active tables:** `repos`, `pulls`, `reviews`, `findings`, `agents`, `runs`
-**Future (pre-defined, empty):** `skills`, `memory_items`, `eval_cases`, `eval_runs`, `blast_radius`, `conventions`, `intents`, `smart_diffs`, `ci_runs`
+**Active tables:** `repos`, `pulls`, `reviews`, `findings`, `agents`, `runs`, `eval_cases`, `eval_runs`, `eval_run_results`
+**Future (pre-defined, empty):** `skills`, `memory_items`, `blast_radius`, `conventions`, `intents`, `smart_diffs`, `ci_runs`
 
 Migrations live in `drizzle/`. Rules:
 - Never edit an existing migration file

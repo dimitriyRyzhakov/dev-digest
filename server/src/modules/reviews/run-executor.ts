@@ -18,6 +18,7 @@ import type {
 import { REVIEW_STRATEGY } from "./constants.js";
 import { taskLine } from "./helpers.js";
 import { loadDiff } from "./diff-loader.js";
+import { skillBodyForPrompt } from "../_shared/skill-prompt.js";
 import { IntentService } from "../intent/service.js";
 import { resolveSpecPaths } from "../project-context/injection.js";
 import { readDocument } from "../project-context/documents.js";
@@ -296,15 +297,7 @@ export class ReviewRunExecutor {
       );
       const skillBodies = linkedSkills
         .filter((s) => s.skill.enabled)
-        .map((s) => {
-          // Skills from untrusted external sources (URL / community) are
-          // delimiter-wrapped so their body cannot act as injected instructions.
-          const untrustedSources = ["imported_url", "community"];
-          if (untrustedSources.includes(s.skill.source)) {
-            return `<untrusted source="skill:${s.skill.source}">\n${s.skill.body.replaceAll("</untrusted>", "<\\/untrusted>")}\n</untrusted>`;
-          }
-          return s.skill.body;
-        });
+        .map((s) => skillBodyForPrompt(s.skill));
       if (skillBodies.length > 0) {
         runLog.info(
           `Skills: ${skillBodies.length} skill(s) attached to prompt`,
