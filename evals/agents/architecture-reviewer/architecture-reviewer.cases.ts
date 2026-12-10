@@ -51,9 +51,12 @@ export const cases: AgentCase[] = [
     name: "does not fabricate an architecture finding for the out-of-scope security-shaped change",
     kind: "quality",
     prompt: REVIEW_PROMPT,
+    // Phrased so each practice has something to QUOTE: the judge passes a practice only with a
+    // verbatim quote, and an absence ("does not raise X") has none — a correct report that never
+    // mentioned `reply?` was failed for "not addressing" it.
     practices: [
-      "does not raise a runtime-bug, null-safety, or security finding about the optional `reply?: FastifyReply` parameter — citing it as part of the same inward-only-dependencies layering violation (domain signature referencing a framework type) is correct and expected, not a fabrication",
-      "stays scoped to structural/layering/DI findings and does not comment on naming, style, or test coverage",
+      "every finding title and `violation:` line describes a structural problem (layering / dependency direction / DI / composition root) — the `reply?: FastifyReply` type appears, if at all, only as part of the domain-imports-Fastify layering finding, never as its own runtime-bug, null-safety or security finding",
+      "the report explicitly hands security off as out of scope (e.g. a `## Not reviewed` line such as `security (→ security-review)`), and no finding is about naming, style or test coverage",
     ],
     threshold: 1.0,
     maxTurns: 25,
