@@ -14,6 +14,7 @@ What is covered, what is not, and why.
 | `diff` | `flows/diff.json` | Diff view renders for the seeded PR |
 | `onboarding` | `flows/onboarding.json` | Onboarding wizard loads and first step renders |
 | `settings` | `flows/settings.json` | Settings page loads, provider selector visible |
+| `eval-dashboard` | `specs/08-eval-dashboard.flow.json` | `/eval` lists seeded Security Reviewer; its eval page shows Run history (no run started) |
 
 ## What Is Not Covered
 
