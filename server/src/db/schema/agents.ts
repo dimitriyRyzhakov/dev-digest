@@ -31,6 +31,8 @@ export const agents = pgTable('agents', {
   repoIntel: boolean('repo_intel').notNull().default(true),
   enabled: boolean('enabled').notNull().default(true),
   version: integer('version').notNull().default(1),
+  // Bumped on every eval-case add/edit/delete; snapshotted into eval runs.
+  evalDatasetVersion: integer('eval_dataset_version').notNull().default(0),
   createdBy: uuid('created_by').references(() => users.id),
   createdAt: now(),
 });
