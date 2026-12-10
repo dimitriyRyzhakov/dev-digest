@@ -9,6 +9,8 @@
 # Budget: skills/agents gate on the WHOLE PR diff (a failing suite must not turn green just because
 # a later push did not touch it). The non-blocking workflow tier is the most expensive one, so on a
 # follow-up push it runs only when that push itself changes the harness (base: the previous head).
+# Jobs run one after another (skills → agents → workflow, one matrix leg at a time): every OpenRouter
+# request reserves credit up front, and parallel jobs made a small balance fail with 402.
 #
 # Inference goes through OpenRouter (repo Actions secret OPENROUTER_API_KEY), no proxy needed:
 #   skills (content tier, direct OpenAI-format call) → deepseek/deepseek-chat
@@ -118,6 +120,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         skill: ${{ fromJSON(needs.changes.outputs.skills) }}
     env:
@@ -156,13 +159,14 @@ jobs:
 
   agents:
     name: agent evals (${{ matrix.agent }})
-    needs: changes
-    if: needs.changes.outputs.agents != '[]' && needs.changes.outputs.agents != ''
+    # After skills, whatever their result (a skipped or failed skills job must not skip agents).
+    needs: [changes, skills]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.agents != '[]' && needs.changes.outputs.agents != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      # Tool-tier runs are rate-limit sensitive on OpenRouter — one agent at a time.
+      # One agent at a time (OpenRouter rate limits + credit reservations).
       max-parallel: 1
       matrix:
         agent: ${{ fromJSON(needs.changes.outputs.agents) }}
@@ -201,8 +205,8 @@ jobs:
 
   workflow:
     name: workflow evals (non-blocking)
-    needs: changes
-    if: needs.changes.outputs.run_workflow == 'true'
+    needs: [changes, skills, agents]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.run_workflow == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Informational: activation/dispatch cases are flaky on cheap models — never block the PR.
