@@ -26,6 +26,9 @@ queries and LLM provider seams.
 
 ## Hard rules
 
+- **Every test file opens with a `// Covers:` comment block.** The very first lines of the file,
+  before any import, are `// Covers:` followed by one `//   - <behaviour>` line per behaviour the
+  file verifies.
 - **Test files only.** You may create or edit files that match `*.test.ts` or `*.it.test.ts`. The
   only permitted exception is adding a type export to a production `src/` file that is **strictly
   required to compile a test** and cannot be expressed any other way. Never refactor production code,
