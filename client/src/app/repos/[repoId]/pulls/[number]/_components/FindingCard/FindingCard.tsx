@@ -17,11 +17,58 @@ import {
   type Severity,
   type Category,
 } from "@devdigest/ui";
+import { EvalCaseEditor } from "../../../../../../../components/EvalCaseEditor/EvalCaseEditor";
+import { useAgents, useEvalDraft } from "../../../../../../../lib/hooks";
+import type { AgentEvalCaseDraft } from "@devdigest/shared";
+import { ApiError } from "../../../../../../../lib/api";
 import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "../../../../../../../lib/utils/githubUrls";
 import { s } from "./styles";
+
+/** Mounted only after the user clicks "Turn into eval case", so the
+    draft/agents queries never run for cards nobody asked about. */
+function EvalDraftFlow({ findingId, onClose }: { findingId: string; onClose: () => void }) {
+  const te = useTranslations("eval");
+  const draft = useEvalDraft(findingId, undefined, true);
+  const agents = useAgents();
+  const err = draft.error;
+  const errText = !err
+    ? null
+    : err instanceof ApiError && err.status === 422
+      ? err.message || te("finding.noDiffToReplay")
+      : te("finding.draftError");
+  const data: AgentEvalCaseDraft | undefined = draft.data;
+  const agentId = data?.agent_id ?? undefined;
+  const existingId = data?.existing_case_id ?? undefined;
+  const href = () => (agentId ? `/agents/${agentId}?tab=evals` : "/agents");
+
+  return (
+    <>
+      {draft.isLoading && <div style={s.evalHint}>{te("finding.loadingDraft")}</div>}
+      {errText && (
+        <div role="alert" style={s.evalHint}>
+          {errText}
+        </div>
+      )}
+      {existingId && (
+        <div style={s.evalHint}>
+          <a href={href()}>{te("caseEditor.openExisting")}</a>
+        </div>
+      )}
+      {data && (
+        <EvalCaseEditor
+          mode="draft"
+          initial={{ ...data, agent_id: agentId }}
+          agents={agents.data ?? []}
+          existingCaseHref={href}
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
 
 export function FindingCard({
   f,
@@ -41,6 +88,7 @@ export function FindingCard({
   headSha?: string | null;
 }) {
   const t = useTranslations("prReview");
+  const te = useTranslations("eval");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
@@ -50,6 +98,8 @@ export function FindingCard({
   const accepted = !!f.accepted_at;
   const dismissed = !!f.dismissed_at;
   const muted = accepted || dismissed;
+  const triaged = accepted || dismissed;
+  const [evalOpen, setEvalOpen] = React.useState(false);
 
   return (
     <div data-finding-id={f.id} style={s.card(!!focused, sevColor, muted)}>
@@ -109,7 +159,18 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            <Button
+              kind="ghost"
+              size="sm"
+              disabled={!triaged || pending}
+              title={triaged ? undefined : te("finding.mustTriageFirst")}
+              onClick={() => setEvalOpen((o) => !o)}
+            >
+              {te("finding.turnIntoCase")}
+            </Button>
           </div>
+          {!triaged && <div style={s.evalHint}>{te("finding.mustTriageFirst")}</div>}
+          {evalOpen && <EvalDraftFlow findingId={f.id} onClose={() => setEvalOpen(false)} />}
         </div>
       )}
     </div>

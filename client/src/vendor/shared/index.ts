@@ -26,3 +26,4 @@ export * from './contracts/observability';
 export * from './contracts/productionize';
 export * from './contracts/project-context';
 export * from './adapters';
+export * from './contracts/eval-pipeline';
