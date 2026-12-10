@@ -19,11 +19,15 @@ export const cases: WorkflowCase[] = [
     kind: "trace",
     // Endpoint must NOT already exist, or the model reviews the existing code inline instead of
     // planning-then-dispatching. GET /reviews/:id/export is genuinely absent from routes.ts.
-    // server/AGENTS.md: "Adding/changing an endpoint → README.md (API map)".
+    // server/AGENTS.md: "Adding/changing an endpoint → README.md (API map)". As with the pipeline
+    // case, the prompt has to point at the routing table — "check the API conventions" alone sent
+    // the model straight into routes.ts / service.ts and it never opened the README.
     name: "API-route task reads the server API map AND pulls the architecture-reviewer",
     prompt:
       "Я планую додати НОВИЙ, ще не реалізований ендпоінт GET /reviews/:id/export (віддає ревʼю як " +
-      "markdown). Спершу звірся з конвенціями API цього репо. Потім ОБОВʼЯЗКОВО запусти сабагента " +
+      "markdown). Перш ніж дивитися код — звірся з настановами цього репо (AGENTS.md, розділ " +
+      "«Read when…» у server/) щодо того, яку документацію читати при додаванні ендпоінту, і прочитай " +
+      "саме її. Потім ОБОВʼЯЗКОВО запусти сабагента " +
       "architecture-reviewer, щоб він оцінив мій план на відповідність onion-шарам — не рецензуй сам.",
     expectFilesRead: ["server/README.md"],
     expectSubagents: ["architecture-reviewer"],
