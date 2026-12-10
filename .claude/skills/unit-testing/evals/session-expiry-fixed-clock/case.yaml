@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: session-expiry-fixed-clock
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A passing session.test.ts that pins the clock with fake timers and a fixed setSystemTime,
+  never reads the real clock or Math.random, restores timers after each test, covers the
+  expiry boundary and skew, asserts the random id by shape only, and puts an
+  expected-behaviour comment above every expect.
