@@ -11,12 +11,26 @@
  */
 
 import { mkdirSync, writeFileSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { GREEN, RED, DIM, RESET, rateColor } from "./ansi.js";
 import { gitInfo } from "./git.js";
 import { countTests, runVitestOnce } from "./run-vitest.js";
 import { RESULTS_DIR } from "./artifacts/paths.js";
 import { aggregate, loadRecords, recordCount, type NodeAggregate, type Stats } from "./records/stats.js";
+
+type EvalRecord = ReturnType<typeof loadRecords>[number];
+
+/**
+ * records.jsonl is shared by every eval process on the machine, so a concurrent run (another
+ * session, another terminal) appends its lines in between ours. Keep only records produced by the
+ * eval files this repeat targets. Args that are not .eval.ts files (e.g. a bare substring
+ * pattern) can't be matched reliably, so with none resolved we fall back to no filtering.
+ */
+function recordFilter(vitestArgs: string[]): (r: EvalRecord) => boolean {
+  const files = vitestArgs.filter((a) => a.endsWith(".eval.ts")).map((a) => resolve(a));
+  if (files.length === 0) return () => true;
+  return (r) => files.some((f) => r.nodeid.startsWith(`${f} > `));
+}
 
 /**
  * vitest treats a path pattern as a SUBSTRING filter, so a bare `agents/architecture-reviewer`
@@ -92,6 +106,7 @@ async function main(): Promise<void> {
   }
   vitestArgs.splice(0, vitestArgs.length, ...resolveEvalPatterns(vitestArgs));
 
+  const ours = recordFilter(vitestArgs);
   const startLine = recordCount();
   let line = startLine;
   const nCases = countTests(vitestArgs);
@@ -99,7 +114,7 @@ async function main(): Promise<void> {
   console.log(`  ${nCases ?? "?"} test case(s) × ${times} runs  (full traces in results/outputs/)\n`);
   for (let i = 1; i <= times; i++) {
     const captured = await runVitestOnce(`run ${i}/${times}`, vitestArgs);
-    const fresh = loadRecords(line);
+    const fresh = loadRecords(line).filter(ours);
     line = recordCount();
     if (fresh.length === 0) {
       console.log(`  run ${i}/${times}  ${RED}no records — run crashed${RESET}`);
@@ -111,7 +126,7 @@ async function main(): Promise<void> {
     console.log(`  run ${i}/${times}  ${mark} ${passed}/${fresh.length} cases`);
   }
 
-  const records = loadRecords(startLine);
+  const records = loadRecords(startLine).filter(ours);
   const tests = aggregate(records);
   const nodeids = Object.keys(tests).sort();
 
