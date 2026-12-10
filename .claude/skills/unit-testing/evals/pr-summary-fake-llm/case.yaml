@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: pr-summary-fake-llm
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A passing summarize.test.ts that injects a fake LLMProvider, asserts on the parsed
+  structure (risk, highlights) rather than raw prompt or model text, treats id/createdAt as
+  dynamic (expect.any or a pinned clock), covers the SummaryParseError paths, uses no
+  snapshots, restores mocks, and comments the contract above every expect.
