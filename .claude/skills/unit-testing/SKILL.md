@@ -1,6 +1,6 @@
 ---
 name: unit-testing
-description: "Rules for hermetic unit tests (*.test.ts / *.test.tsx, NOT *.it.test.ts) in server/, reviewer-core/ and client/ — fixed clock, cleanup after each test, mock only I/O boundaries, LLM via a fake provider, no snapshots of dynamic output, an expected-behaviour comment before every assertion. TRIGGER when writing, reviewing or fixing a *.test.ts(x) file. Does NOT cover integration tests (*.it.test.ts, real Postgres) or RTL query style (use react-testing-library)."
+description: "Rules for hermetic unit tests (*.test.ts / *.test.tsx, NOT *.it.test.ts) in server/, reviewer-core/ and client/ — fixed clock, cleanup after each test, mock only I/O boundaries, LLM via a fake provider, no snapshots of dynamic output. TRIGGER when writing, reviewing or fixing a *.test.ts(x) file. Does NOT cover integration tests (*.it.test.ts, real Postgres) or RTL query style (use react-testing-library)."
 ---
 
 # Unit Testing Rules
@@ -76,9 +76,6 @@ Inject a test double at the `LLMProvider` interface — never call a real model.
 - `MockLLMProvider` — `server/src/adapters/mocks.ts` (fixture-driven, records `calls`).
 - Inline `LLMProvider` object literal — see `reviewer-core/test/run.test.ts`.
 
-Assert on the **parsed structure** (fields, types, counts), never on raw text or exact
-model-generated strings. Prompt quality belongs in the eval harness, not in vitest.
-
 ```ts
 // ✅
 const llm = new MockLLMProvider('openai', { structured: reviewFixture });
@@ -86,11 +83,6 @@ const result = await reviewPullRequest({ systemPrompt: 's', model: 'm', diff, ll
 // review returns one finding per fixture comment, each with a file and severity
 expect(result.findings).toHaveLength(2);
 expect(result.findings[0]).toMatchObject({ file: expect.any(String), severity: expect.any(String) });
-```
-
-```ts
-// ❌
-expect(result.summary).toBe('This PR looks good overall, but consider...');
 ```
 
 ## 5. No snapshots of dynamic output
@@ -113,25 +105,6 @@ expect(run).toMatchObject({
 expect(run).toMatchSnapshot();
 ```
 
-## 6. Expected-behaviour comment before every assertion
-
-Before each `expect`, write a comment stating the behavioural contract being checked. This stops
-tautological tests that only mirror current behaviour. If the contract is unclear, do not assert —
-leave a TODO instead.
-
-```ts
-// ✅
-// creating two users with the same email must fail
-await expect(service.create({ email: 'a@x.dev' })).rejects.toThrow(ConflictError);
-
-// TODO: contract unclear — skipping assertion
-```
-
-```ts
-// ❌ no stated contract — asserts whatever the code happens to return today
-expect(service.normalize(input)).toEqual(service.normalize(input));
-```
-
 ---
 
 ## Checklist
@@ -140,6 +113,5 @@ expect(service.normalize(input)).toEqual(service.normalize(input));
 - [ ] Fake timers with a fixed `setSystemTime`; no `Date.now()` / `new Date()` / `Math.random()` in test bodies.
 - [ ] Every timer / mock / spy / resource restored in `afterEach` / `afterAll`.
 - [ ] Only I/O boundaries mocked; unit under test is real.
-- [ ] LLM is a fake `LLMProvider`; assertions on parsed structure, not text.
+- [ ] LLM is a fake `LLMProvider`.
 - [ ] No snapshots of LLM text, timestamps or ids.
-- [ ] Each assertion has an expected-behaviour comment above it (or a `TODO: contract unclear`).
