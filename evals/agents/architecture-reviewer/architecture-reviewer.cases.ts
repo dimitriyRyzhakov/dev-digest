@@ -5,10 +5,14 @@ const fx = fixtureReader(import.meta.url);
 
 // The diff is handed over inline and is NOT applied to the checkout. Without saying so, the agent's
 // Step 0 (default scope: origin/main vs the working tree) sends it hunting through git and the
-// linters for changes that are not there — which burned the whole test timeout on CI.
+// linters for changes that are not there — which burned the whole test timeout on CI. Simply
+// forbidding the linters backfired too: the agent's contract treats them as ground truth, so it
+// answered NEEDS_INPUT. Instead, tell it how to record them and that the base is settled.
 const auditPrompt = (diff: string) => `Audit this diff against DevDigest's documented architecture boundaries.
-The diff below is the whole scope. It is NOT applied to the working tree — do not run git diff or the
-linters on the checkout; read repo files only to confirm rules and context.
+The diff below is the whole scope; base: origin/main. It is NOT applied to the working tree, so in
+"## Checks (ground truth)" record each linter / typecheck as "not run — diff not applied" instead of
+running it, and do not run git diff. Then review the diff itself as usual: read repo files only to
+confirm rules and context, and return the full report with a final Status (PASS or CHANGES_REQUESTED).
 
 ${diff}`;
 
