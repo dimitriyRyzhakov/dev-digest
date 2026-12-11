@@ -1,0 +1,243 @@
+# Harness evals — skills, subagents and the review workflow (@devdigest/evals).
+#
+# Runs only when the harness changes (.claude/**, CLAUDE.md, evals/**) or by hand.
+#   changes  — evals/scripts/ci-detect.mjs maps the changed files onto eval suites.
+#   skills   — evals of the CHANGED skills only. Blocking.
+#   agents   — evals of the CHANGED subagents only. Blocking.
+#   workflow — the live-harness workflow tier. Informational: never blocks the PR.
+#
+# Budget: skills/agents gate on the WHOLE PR diff (a failing suite must not turn green just because
+# a later push did not touch it). The non-blocking workflow tier is the most expensive one, so on a
+# follow-up push it runs only when that push itself changes the harness (base: the previous head).
+# Jobs run one after another (skills → agents → workflow, one matrix leg at a time): every OpenRouter
+# request reserves credit up front, and parallel jobs made a small balance fail with 402.
+#
+# Inference goes through OpenRouter (repo Actions secret OPENROUTER_API_KEY), no proxy needed:
+#   skills (content tier, direct OpenAI-format call) → deepseek/deepseek-chat
+#   agents + workflow (Agent SDK via OpenRouter's Anthropic Skin) → anthropic/claude-haiku-4.5
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'evals/**'
+      - '.github/workflows/evals.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EVAL_BACKEND: openrouter
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  EVAL_QUIET: '1'
+  # Agent SDK (tool tiers) output cap; the direct OpenRouter calls use EVAL_*MAX_OUTPUT_TOKENS.
+  CLAUDE_CODE_MAX_OUTPUT_TOKENS: '8192'
+
+jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      skills: ${{ steps.detect.outputs.skills }}
+      agents: ${{ steps.detect.outputs.agents }}
+      run_workflow: ${{ steps.push.outputs.run_workflow }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Collect changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed.txt
+          else
+            # Manual run: treat every harness file as changed → run all suites that have evals.
+            git ls-files .claude CLAUDE.md evals > changed.txt
+          fi
+          {
+            echo 'CHANGED_FILES<<__EOF__'
+            cat changed.txt
+            echo '__EOF__'
+          } >> "$GITHUB_ENV"
+
+      - name: Map changes onto eval suites
+        id: detect
+        run: node evals/scripts/ci-detect.mjs
+
+      # Workflow tier: only what THIS push changed. Falls back to the whole PR diff on open/reopen,
+      # on a manual run, or when the previous head is gone (force-push).
+      - name: Workflow tier — changes in this push
+        id: push
+        env:
+          ACTION: ${{ github.event.action }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$ACTION" = "synchronize" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" > push.txt
+          else
+            cp changed.txt push.txt
+          fi
+          CHANGED_FILES="$(cat push.txt)" GITHUB_OUTPUT=push.out node evals/scripts/ci-detect.mjs 2>/dev/null
+          grep '^run_workflow=' push.out >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        env:
+          SKILLS: ${{ steps.detect.outputs.skills }}
+          AGENTS: ${{ steps.detect.outputs.agents }}
+          RUN_WORKFLOW: ${{ steps.push.outputs.run_workflow }}
+          SKIPPED_SKILLS: ${{ steps.detect.outputs.skipped_skills }}
+          SKIPPED_AGENTS: ${{ steps.detect.outputs.skipped_agents }}
+        run: |
+          {
+            echo "### Eval change detection"
+            echo "- skills: \`$SKILLS\`"
+            echo "- agents: \`$AGENTS\`"
+            echo "- workflow tier: \`$RUN_WORKFLOW\`"
+            for n in $SKIPPED_SKILLS; do echo "- SKIP skill \`$n\` (no evals)"; done
+            for n in $SKIPPED_AGENTS; do echo "- SKIP agent \`$n\` (no evals)"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  skills:
+    name: skill evals (${{ matrix.skill }})
+    needs: changes
+    if: needs.changes.outputs.skills != '[]' && needs.changes.outputs.skills != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        skill: ${{ fromJSON(needs.changes.outputs.skills) }}
+    env:
+      EVAL_MODEL: deepseek/deepseek-chat
+      EVAL_JUDGE_MODEL: deepseek/deepseek-chat
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      # Trailing slash: vitest filters by substring, so `skills/foo` would also run `skills/foo-lite`.
+      - run: pnpm exec vitest run "skills/${{ matrix.skill }}/"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-outputs-skill-${{ matrix.skill }}
+          path: evals/results/outputs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  agents:
+    name: agent evals (${{ matrix.agent }})
+    # After skills, whatever their result (a skipped or failed skills job must not skip agents).
+    needs: [changes, skills]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.agents != '[]' && needs.changes.outputs.agents != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # One agent at a time (OpenRouter rate limits + credit reservations).
+      max-parallel: 1
+      matrix:
+        agent: ${{ fromJSON(needs.changes.outputs.agents) }}
+    env:
+      EVAL_MODEL: anthropic/claude-haiku-4.5
+      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm exec vitest run "agents/${{ matrix.agent }}/"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-outputs-agent-${{ matrix.agent }}
+          path: evals/results/outputs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  workflow:
+    name: workflow evals (non-blocking)
+    needs: [changes, skills, agents]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.run_workflow == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Informational: activation/dispatch cases are flaky on cheap models — never block the PR.
+    continue-on-error: true
+    env:
+      EVAL_MODEL: anthropic/claude-haiku-4.5
+      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm eval:workflow
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-outputs-workflow
+          path: evals/results/outputs
+          if-no-files-found: ignore
+          retention-days: 7

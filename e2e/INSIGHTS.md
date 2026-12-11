@@ -21,6 +21,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 
 ## Recurring Errors & Fixes
 <!-- error message → fix -->
+- 2026-12-11 — `agent-browser wait --text "Reviewer-ordered diff"` timed out though the header was on screen → `wait --text` matches the RENDERED text, case-sensitively, so CSS `text-transform: uppercase` (SectionLabel, "N finding outside the shown diff") must be written in caps in the flow: `REVIEWER-ORDERED DIFF`. Check with `agent-browser eval "document.body.innerText"` (evidence: e2e/specs/08-pr-smart-diff.flow.json)
 - 2026-11-24 — `npm run e2e:hermetic` ends `sh: tsx: command not found` (exit 127) → e2e has its own deps: `npm install` in e2e/, plus once `npm i -g agent-browser && agent-browser install`; also stop `pnpm dev` in client/ first — the script starts a 2nd `next dev` there that shares `.next/` (evidence: scripts/e2e.sh)
 
 ## Session Notes

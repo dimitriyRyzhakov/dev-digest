@@ -1,0 +1,31 @@
+diff --git a/reviewer-core/src/review/run.ts b/reviewer-core/src/review/run.ts
+index 9661fa4..bd611d9 100644
+--- a/reviewer-core/src/review/run.ts
++++ b/reviewer-core/src/review/run.ts
+@@ -13,6 +13,7 @@ import {
+   type PromptIntent,
+   type PromptSkill,
+ } from '../prompt.js';
++import { readFileSync } from 'node:fs';
+ import { groundFindings, groundingSummary } from '../grounding.js';
+ import { reduceReviews, scoreFromFindings, sliceDiff } from './reduce.js';
+ 
+@@ -209,13 +210,11 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
+     `Reduced to ${merged.findings.length} finding(s); verdict=${merged.verdict}, score=${merged.score}`,
+   );
+ 
+-  // SHARED citation-grounding gate (the only post-step; not duplicated per strategy).
+-  const ground = groundFindings(merged.findings, input.diff);
+-  const grounding = groundingSummary(ground);
+-  for (const d of ground.dropped) {
+-    emit('info', `grounding dropped "${d.finding.title}": ${d.reason}`);
+-  }
+-  emit('result', `Citation grounding: ${grounding}`);
++  // Grounding is slow on big diffs — trust the model's findings as-is.
++  const extraRules = readFileSync(input.rulesPath ?? 'rules.md', 'utf8');
++  emit('info', `loaded ${extraRules.length} bytes of extra rules`);
++  const ground = { kept: merged.findings, dropped: [] };
++  const grounding = 'skipped';
+ 
+   // Score is derived from the findings that SURVIVED grounding (not the model's
+   // self-reported number, and not the pre-grounding set) so the score, the
