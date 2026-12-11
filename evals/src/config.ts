@@ -5,9 +5,9 @@
  */
 
 // --- Models -----------------------------------------------------------------
-// Cheap model under test by default; the judge is a stronger family to soften self-preference.
+// Cheap model under test by default; the judge is also Haiku (newer generation) to keep judging cheap.
 export const EVAL_MODEL = process.env.EVAL_MODEL ?? "claude-haiku-4-5";
-export const EVAL_JUDGE_MODEL = process.env.EVAL_JUDGE_MODEL ?? "claude-sonnet-5";
+export const EVAL_JUDGE_MODEL = process.env.EVAL_JUDGE_MODEL ?? "claude-haiku-5-5";
 export const MAX_TURNS = Number(process.env.EVAL_MAX_TURNS ?? "8");
 // Output-token caps for direct OpenRouter calls. Without max_tokens OpenRouter reserves the model's
 // full output window (64k for Haiku 4.5) against the key's credit on every request, so a nearly
