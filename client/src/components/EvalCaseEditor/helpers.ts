@@ -1,4 +1,5 @@
-import { EvalExpectation, type AgentEvalCaseInput } from "@devdigest/shared";
+import type { AgentEvalCaseInput } from "@devdigest/shared";
+import { EvalExpectation } from "@devdigest/shared/contracts/eval-pipeline";
 import { z } from "zod";
 
 export type FieldKey = "name" | "diff" | "title" | "body" | "notes" | "expectations" | "agent";
