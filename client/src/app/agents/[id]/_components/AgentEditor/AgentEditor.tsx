@@ -1,6 +1,6 @@
 /* AgentEditor — agent config editor: Config (model + system prompt) and Skills
-   (M2: linked skills, order, per-agent switch). Later milestones add
-   Evals/Stats/CI. Tab state lives in ?tab=. */
+   (M2: linked skills, order, per-agent switch), Context and Evals (L06).
+   Later milestones add Stats/CI. Tab state lives in ?tab=. */
 "use client";
 
 import React from "react";
@@ -10,6 +10,7 @@ import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab";
 import { ContextTab } from "./_components/ContextTab";
+import { EvalsTab } from "./_components/EvalsTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
 
@@ -20,6 +21,8 @@ function EditorTabBody({ agent, tab }: { agent: Agent; tab: string }) {
       return <SkillsTab agent={agent} />;
     case "context":
       return <ContextTab agent={agent} />;
+    case "evals":
+      return <EvalsTab agentId={agent.id} agentName={agent.name} />;
     default:
       return <ConfigTab agent={agent} />;
   }

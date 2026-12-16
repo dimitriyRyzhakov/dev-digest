@@ -28,7 +28,18 @@
       "cost": "Cost"
     },
     "pass": "pass",
-    "fail": "fail"
+    "fail": "fail",
+    "agentsHeading": "Agents with eval cases",
+    "trend": "Trend",
+    "empty": "No eval cases yet. Turn a finding into an eval case or create one from an agent's Evals tab.",
+    "selectAgent": "Select an agent to see its eval history",
+    "agent": "Agent",
+    "model": "Model",
+    "casesPassed": "Cases passed",
+    "latestRecall": "Recall",
+    "latestPrecision": "Precision",
+    "latestGrounding": "Grounding",
+    "backToDashboard": "Back to dashboard"
   },
   "caseEditor": {
     "newCase": "New eval case",
@@ -55,7 +66,34 @@
     "invalidJson": "invalid JSON",
     "lastRunPassed": "Last run passed",
     "lastRunFailed": "Last run failed",
-    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
+    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s",
+    "draftBadge": "Draft",
+    "mustFind": "Must find",
+    "mustNotFlag": "Must not flag",
+    "agentLabel": "Agent",
+    "chooseAgent": "Choose an agent",
+    "sourceFinding": "Source finding",
+    "sourceUnavailable": "Source finding unavailable",
+    "readOnlyInput": "Diff is read-only for cases created from a finding",
+    "notes": "Notes",
+    "notesPlaceholder": "Why this case exists",
+    "cancel": "Cancel",
+    "close": "Close",
+    "existingCase": "An eval case already exists for this finding and agent",
+    "openExisting": "Open existing case",
+    "expectationsJson": "Expectations (JSON)",
+    "editCase": "Edit eval case",
+    "draftTitle": "New eval case from finding",
+    "fieldErrors": {
+      "name": "Name is invalid",
+      "diff": "Diff is invalid",
+      "title": "Title is invalid",
+      "body": "Body is invalid",
+      "notes": "Notes are invalid",
+      "agent": "Choose an agent",
+      "expectations": "Expectations are invalid",
+      "generic": "Could not save the case"
+    }
   },
   "evalsTab": {
     "metricsTitle": "Eval metrics",
@@ -71,7 +109,23 @@
     "run": "Run",
     "running": "Running…",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "runAll": "Run all evals",
+    "runDisabledEmpty": "Add at least one eval case to run evals",
+    "activeRun": "A run is in progress",
+    "progress": "{done}/{total} cases",
+    "runConflict": "An eval run is already in progress for this agent",
+    "mustFindCount": "{count} must find",
+    "mustNotFlagCount": "{count} must not flag",
+    "historyHeading": "Run history",
+    "latestHeading": "Latest run",
+    "noCompleted": "No completed runs yet",
+    "lastOutcome": {
+      "passed": "passed",
+      "failed": "failed",
+      "errored": "errored",
+      "never_run": "never run"
+    }
   },
   "page": {
     "crumbSkillsLab": "Skills Lab",
@@ -80,5 +134,97 @@
     "crumbEvals": "Evals",
     "crumbNewCase": "New case",
     "crumbEvalCase": "Eval case"
+  },
+  "finding": {
+    "turnIntoCase": "Turn into eval case",
+    "mustTriageFirst": "Accept or dismiss this finding first",
+    "noDiffToReplay": "The cited file has no diff to replay",
+    "loadingDraft": "Preparing draft…",
+    "draftError": "Could not prepare an eval case draft"
+  },
+  "metrics": {
+    "recall": "Recall",
+    "precision": "Precision",
+    "groundingPassRate": "Grounding pass rate",
+    "invalidCitations": "Invalid citations",
+    "unlabeled": "Unlabeled findings",
+    "casesPassed": "Cases passed",
+    "casesPassedValue": "{passed}/{total}",
+    "cost": "Cost",
+    "duration": "Duration",
+    "notApplicable": "—",
+    "deltaUp": "{points} pt ↑",
+    "deltaDown": "{points} pt ↓",
+    "deltaFlat": "0 pt →",
+    "vsPrevious": "vs previous run"
+  },
+  "status": {
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "completed_with_errors": "Completed with errors",
+    "failed": "Failed",
+    "interrupted": "Interrupted"
+  },
+  "outcome": {
+    "passed": "Passed",
+    "failed": "Failed",
+    "errored": "Errored",
+    "never_run": "Never run"
+  },
+  "history": {
+    "title": "Run history",
+    "empty": "No runs yet",
+    "columns": {
+      "status": "Status",
+      "model": "Model",
+      "configVersion": "Config v",
+      "datasetVersion": "Dataset v",
+      "recall": "Recall",
+      "precision": "Precision",
+      "grounding": "Grounding",
+      "cost": "Cost",
+      "duration": "Duration",
+      "ranAt": "Ran at",
+      "select": "Select"
+    },
+    "select": "Select run {id} for comparison",
+    "compare": "Compare",
+    "compareDisabled": "Select exactly two completed runs of the same agent to compare",
+    "progress": "{done}/{total}",
+    "openDetail": "Open run detail"
+  },
+  "compare": {
+    "title": "Compare runs",
+    "datasetMismatchWarning": "These runs used different dataset versions, so the metrics are not directly comparable.",
+    "promptDiff": "Prompt diff",
+    "skillsDiff": "Skills diff",
+    "configVersion": "Config version",
+    "datasetVersion": "Dataset version",
+    "model": "Model",
+    "runA": "Run A",
+    "runB": "Run B",
+    "delta": "Delta",
+    "noPromptChanges": "No prompt changes",
+    "noSkillChanges": "No skill changes",
+    "added": "Added",
+    "removed": "Removed",
+    "close": "Close comparison"
+  },
+  "runDetail": {
+    "title": "Run detail",
+    "matched": "Matched",
+    "missed": "Missed",
+    "violated": "Violated",
+    "dropped": "Dropped",
+    "droppedReason": "Dropped: {reason}",
+    "grounded": "Grounded findings",
+    "error": "Error",
+    "errorReason": "Error: {reason}",
+    "tokens": "Tokens",
+    "cost": "Cost",
+    "duration": "Duration",
+    "noCases": "No case results",
+    "close": "Close detail"
   }
 }

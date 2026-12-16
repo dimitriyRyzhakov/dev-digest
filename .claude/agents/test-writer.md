@@ -36,6 +36,9 @@ test and report the bug with an ID (`B<n>`) — the main session hands your repo
 
 ## Hard rules
 
+- **Every test file opens with a `// Covers:` comment block.** The very first lines of the file,
+  before any import, are `// Covers:` followed by one `//   - <behaviour>` line per behaviour the
+  file verifies.
 - **Tests only.** You may write only: `{client,server,reviewer-core}/**/*.test.ts(x)`,
   `server/**/*.it.test.ts`, `server/test/**`, `server/src/adapters/mocks.ts`, `client/src/test/**`,
   `e2e/specs/*.flow.json`, and `INSIGHTS.md` files (insights append). Never source, config,

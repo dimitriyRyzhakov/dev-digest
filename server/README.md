@@ -250,6 +250,28 @@ Table `pr_brief` (`json` = `PrBrief`). Details (flow, budget cut order, groundin
 [docs/pr-brief.md](docs/pr-brief.md). Spec:
 [../specs/M5-2026-12-07-pr-brief.md](../specs/M5-2026-12-07-pr-brief.md).
 
+## Eval pipeline (L06)
+
+`modules/evals/` turns triaged findings into a versioned regression set per agent (`must_find` /
+`must_not_flag` expectations), runs the agent on the whole set as one eval run (cases and agent config
+snapshotted at start) and scores it mechanically — same file + overlapping line range, no model call —
+into recall, precision, grounding pass rate, invalid citations, cases passed and cost. Contracts:
+`src/vendor/shared/contracts/eval-pipeline.ts`. Case bodies ≤ 2 MiB.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET · POST | `/agents/:id/eval-cases` | list + dataset version · create (201; 409 `existing_case_id` on a duplicate source finding) |
+| GET · PUT · DELETE | `/eval-cases/:id?agent_id=` | one case · replace · delete; writes bump the dataset version |
+| GET | `/findings/:id/eval-draft?agent_id=` | prefilled case from an accepted/dismissed finding (422 with reason if not replayable) |
+| POST | `/agents/:id/eval-runs` | start a run: 202; 409 `active_run_id`; 422 empty set; 10/min |
+| GET | `/agents/:id/eval-runs?limit=` | runs, newest first (1–200, default 20) |
+| GET | `/eval-runs/:id` | run detail + per-case results |
+| GET | `/eval-runs/compare?a=&b=` | two completed runs of one agent |
+| GET | `/eval/dashboard` | per-agent latest metrics, trend, recent runs |
+
+Tables `eval_cases`, `eval_runs`, `eval_run_results`; `agents.eval_dataset_version`. Model-free check:
+`pnpm verify:l06`. Spec: [../specs/eval-pipeline.md](../specs/eval-pipeline.md).
+
 ## Review context (non-obvious)
 
 What the reviewer actually sends to the model is assembled in

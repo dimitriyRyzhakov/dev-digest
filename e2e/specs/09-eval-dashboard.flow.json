@@ -1,0 +1,70 @@
+{
+  "name": "Eval dashboard lists the seeded agent and opens its run history",
+  "description": "Loads /eval (sidebar item 'Eval Dashboard'), confirms the dashboard renders the seeded Security Reviewer (has seeded eval cases), opens the agent's eval page and confirms the 'Run history' section renders. No eval run is started (no model call). Read-only seeded data.",
+  "steps": [
+    {
+      "cmd": [
+        "open",
+        "{BASE}/eval"
+      ],
+      "label": "load the eval dashboard"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--url",
+        "/eval"
+      ],
+      "label": "eval route reached"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--load",
+        "networkidle"
+      ],
+      "label": "eval fetch settles"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--text",
+        "Eval Dashboard"
+      ],
+      "label": "the dashboard title renders"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--text",
+        "Security Reviewer"
+      ],
+      "label": "seeded agent with eval cases is listed"
+    },
+    {
+      "cmd": [
+        "find",
+        "first",
+        "a[href^='/eval/']",
+        "click"
+      ],
+      "label": "open the agent's eval page"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--load",
+        "networkidle"
+      ],
+      "label": "agent eval fetch settles"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--text",
+        "Run history"
+      ],
+      "label": "the run history section renders"
+    }
+  ]
+}

@@ -11,11 +11,11 @@
     { "cmd": ["wait", "--text", "Files changed"], "label": "PR tabs are visible" },
     { "cmd": ["find", "role", "button", "click", "--name", "Files changed"], "label": "switch to the Files changed tab" },
     { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
-    { "cmd": ["wait", "--text", "Reviewer-ordered diff"], "label": "Smart Diff header renders" },
+    { "cmd": ["wait", "--text", "REVIEWER-ORDERED DIFF"], "label": "Smart Diff header renders (SectionLabel is CSS-uppercased; wait --text matches rendered, case-sensitive text)" },
     { "cmd": ["wait", "--text", "The substance of the change"], "label": "Core group header renders (smart order is the default)" },
     { "cmd": ["wait", "--text", "Boilerplate"], "label": "all five groups render, incl. empty ones" },
     { "cmd": ["wait", "--text", "Hardcoded Stripe secret key in commit"], "label": "seeded finding card renders in the diff (visible by default when open findings exist)" },
-    { "cmd": ["wait", "--text", "outside the shown diff"], "label": "seeded src/config.ts has no patch, so its finding sits in the unmatched block at the file end" },
+    { "cmd": ["wait", "--text", "OUTSIDE THE SHOWN DIFF"], "label": "seeded src/config.ts has no patch, so its finding sits in the unmatched block at the file end" },
     { "cmd": ["wait", "--text", "Original order"], "label": "order toggle is visible" },
     { "cmd": ["find", "role", "button", "click", "--name", "Original order"], "label": "switch to GitHub's original order" },
     { "cmd": ["wait", "--text", "src/config.ts"], "label": "a seeded file renders in the flat list" }

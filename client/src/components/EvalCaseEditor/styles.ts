@@ -1,0 +1,52 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for EvalCaseEditor. */
+export const s = {
+  grid: { display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: 360 } satisfies CSSProperties,
+  left: { padding: 24, borderRight: "1px solid var(--border)" } satisfies CSSProperties,
+  right: { padding: 24 } satisfies CSSProperties,
+  footer: { display: "flex", gap: 10, justifyContent: "flex-end", alignItems: "center" } satisfies CSSProperties,
+  tabs: { display: "flex", gap: 16, borderBottom: "1px solid var(--border)", marginBottom: 12 } satisfies CSSProperties,
+  tab: (active: boolean): CSSProperties => ({
+    padding: "8px 4px",
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    fontSize: 13,
+    fontWeight: 600,
+    color: active ? "var(--text-primary)" : "var(--text-muted)",
+    borderBottom: active ? "2px solid var(--accent)" : "2px solid transparent",
+  }),
+  area: {
+    width: "100%",
+    resize: "vertical",
+    padding: "10px 12px",
+    borderRadius: 7,
+    border: "1px solid var(--border-strong)",
+    background: "var(--bg-elevated)",
+    color: "var(--text-primary)",
+    fontSize: 13,
+    lineHeight: 1.5,
+    outline: "none",
+  } satisfies CSSProperties,
+  row: { display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" } satisfies CSSProperties,
+  badge: {
+    fontSize: 11,
+    fontWeight: 700,
+    padding: "2px 8px",
+    borderRadius: 999,
+    border: "1px solid var(--border-strong)",
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  valid: { fontSize: 12, color: "var(--ok)" } satisfies CSSProperties,
+  invalid: { fontSize: 12, color: "var(--crit)" } satisfies CSSProperties,
+  error: { fontSize: 12, color: "var(--crit)", marginTop: 4 } satisfies CSSProperties,
+  hint: { fontSize: 12, color: "var(--text-muted)", marginBottom: 8 } satisfies CSSProperties,
+  banner: {
+    padding: "10px 12px",
+    borderRadius: 7,
+    border: "1px solid var(--border-strong)",
+    fontSize: 13,
+    marginBottom: 12,
+  } satisfies CSSProperties,
+} as const;
