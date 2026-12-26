@@ -1,11 +1,11 @@
 # Fan-out ledger
 
 One row per fan-out: features built in parallel worktrees and merged into one checked branch.
-Measured values only, no estimate of a sequential run. A value nobody measured says "not measured".
+Measured values, no estimate of a sequential run; human review time may be self-reported. A value nobody measured says "not measured".
 
 | Date | Features (A / B) | Cost A + B | Start → green merge | Overlap of active work | Human review | Shared files / conflicts | Fix rounds A / B | Check runs until green | Result |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-12-26 | Multi-Agent Review (M7) / Export to CI (M6) | $26.37 + $31.37 = **$57.74** (45.0M + 43.8M tokens) | 08:43 → 11:12 CET = **2 h 29 min** | **53 min** (active: A 62, B 62) | not measured; answers to agent questions: A 2.1, B 6.5 min | 7 / **6** (0 for A, 6 for B) | 0 / 2 | 7 runs, 2 of them repeats | [PR 16](https://github.com/dimitriyRyzhakov/dev-digest/pull/16), [summary](2026-12-26-l07-summary.md) |
+| 2026-12-26 | Multi-Agent Review (M7) / Export to CI (M6) | $26.37 + $31.37 = **$57.74** (45.0M + 43.8M tokens) | 08:43 → 11:12 CET = **2 h 29 min** | **53 min** (active: A 62, B 62) | ≈40 min, self-reported; answers to agent questions: A 2.1, B 6.5 min | 7 / **6** (0 for A, 6 for B) | 0 / 2 | 7 runs, 2 of them repeats | [PR 16](https://github.com/dimitriyRyzhakov/dev-digest/pull/16), [summary](2026-12-26-l07-summary.md) |
 
 ## How the values are measured
 
@@ -18,7 +18,7 @@ Measured values only, no estimate of a sequential run. A value nobody measured s
 - **Overlap**: time when both sessions wrote transcript records; a pause over 2 minutes ends an
   active period.
 - **Human review**: time a person spent reading the diff. The transcripts cannot show it, so it has
-  to be noted by hand.
+  to be noted by hand; "self-reported" marks an estimate from memory.
 - **Conflicts**: files git could not merge. Shared files: changed on both branches.
 
 ## Notes
