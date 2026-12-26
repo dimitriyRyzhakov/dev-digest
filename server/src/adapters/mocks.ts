@@ -16,6 +16,7 @@ import type {
   PrReviewComment,
   OpenPrPayload,
   CommitFilesPayload,
+  GhWorkflowRun,
   IssueMeta,
   GitClient,
   CloneOptions,
@@ -127,6 +128,13 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Default 'main'. */
+  defaultBranch?: string;
+  /** Entry names returned by listDir, keyed by `<ref>:<path>`. */
+  dirs?: Record<string, string[]>;
+  workflowRuns?: GhWorkflowRun[];
+  /** Zip bytes returned by downloadRunArtifact, keyed by run id. */
+  artifacts?: Record<string, Uint8Array>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -230,6 +238,22 @@ export class MockGitHubClient implements GitHubClient {
   async findOpenPr(_repo: RepoRef, branch: string): Promise<{ url: string } | null> {
     const pr = this.openedPrs.find((p) => p.head === branch);
     return pr ? { url: 'https://github.com/mock/mock/pull/1' } : null;
+  }
+
+  async getDefaultBranch(_repo: RepoRef): Promise<string> {
+    return this.opts.defaultBranch ?? 'main';
+  }
+
+  async listDir(_repo: RepoRef, path: string, ref: string): Promise<string[]> {
+    return this.opts.dirs?.[`${ref}:${path}`] ?? [];
+  }
+
+  async listWorkflowRuns(): Promise<GhWorkflowRun[]> {
+    return this.opts.workflowRuns ?? [];
+  }
+
+  async downloadRunArtifact(_repo: RepoRef, runId: string): Promise<Uint8Array | null> {
+    return this.opts.artifacts?.[runId] ?? null;
   }
 
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {

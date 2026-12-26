@@ -3,11 +3,11 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { FormField, TextInput, SelectInput, SearchableSelect, Textarea, Toggle, Button } from "@devdigest/ui";
-import type { Agent, CiFailOn, Provider, ReviewStrategy } from "@devdigest/shared";
+import type { Agent, Provider, ReviewStrategy } from "@devdigest/shared";
 import { useUpdateAgent, useProviderModels } from "@/lib/hooks/agents";
 import { useToast } from "@/lib/toast";
 import { toModelOptions } from "@/lib/model-label";
-import { CI_FAIL_ON_VALUES, OUTPUT_SCHEMA_VALUE, PROVIDER_OPTIONS, STRATEGY_VALUES } from "./constants";
+import { OUTPUT_SCHEMA_VALUE, PROVIDER_OPTIONS, STRATEGY_VALUES } from "./constants";
 import { toAgentPatch, toConfigForm, type ConfigForm } from "./helpers";
 import { s } from "./styles";
 
@@ -35,7 +35,6 @@ export function ConfigTab({ agent }: { agent: Agent }) {
 
   // Friendly labels for the strategy select (values come from constants).
   const strategyOptions = STRATEGY_VALUES.map((v) => ({ value: v, label: t(`config.strategyOptions.${v}`) }));
-  const ciFailOnOptions = CI_FAIL_ON_VALUES.map((v) => ({ value: v, label: t(`config.ciFailOnOptions.${v}`) }));
 
   const save = () =>
     update.mutate(
@@ -85,13 +84,6 @@ export function ConfigTab({ agent }: { agent: Agent }) {
           value={form.strategy}
           onChange={(v) => set("strategy")(v as ReviewStrategy)}
           options={strategyOptions}
-        />
-      </FormField>
-      <FormField label={t("config.ciFailOn")} hint={t("config.ciFailOnHint")}>
-        <SelectInput
-          value={form.ciFailOn}
-          onChange={(v) => set("ciFailOn")(v as CiFailOn)}
-          options={ciFailOnOptions}
         />
       </FormField>
       <FormField label={t("config.repoIntel")} hint={t("config.repoIntelHint")}>

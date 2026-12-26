@@ -10,11 +10,29 @@ import type {
   PrReviewComment,
   OpenPrPayload,
   CommitFilesPayload,
+  GhWorkflowRun,
   IssueMeta,
 } from '@devdigest/shared';
+import { ExternalServiceError } from '../../platform/errors.js';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 
 const TIMEOUT = 30_000;
+
+/** Use after `withRetry`, which needs the original error's HTTP status. */
+function rethrowExternal(err: unknown): never {
+  throw new ExternalServiceError(`GitHub: ${err instanceof Error ? err.message : String(err)}`);
+}
+
+/** `fallback` when GitHub answers 404 (or 410 for an expired artifact); other errors propagate. */
+async function orIfMissing<T, F>(request: Promise<T>, fallback: F): Promise<T | F> {
+  try {
+    return await request;
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 404 || status === 410) return fallback;
+    throw err;
+  }
+}
 
 function mapStatus(state: string, merged: boolean | undefined): PrStatus {
   if (merged) return 'merged';
@@ -273,17 +291,18 @@ export class OctokitGitHubClient implements GitHubClient {
           const name = repo.name;
           const g = this.octokit.rest.git;
 
-          // Parent commit: the target branch if it already exists, else the base.
-          let parentSha: string;
-          let branchExists = false;
-          try {
-            const ref = await g.getRef({ owner, repo: name, ref: `heads/${payload.branch}` });
-            parentSha = ref.data.object.sha;
-            branchExists = true;
-          } catch {
-            const baseRef = await g.getRef({ owner, repo: name, ref: `heads/${payload.base}` });
-            parentSha = baseRef.data.object.sha;
-          }
+          // Parent commit: the target branch if it already exists (and is not
+          // being reset), else the base.
+          const branchRef = await orIfMissing(
+            g.getRef({ owner, repo: name, ref: `heads/${payload.branch}` }),
+            null,
+          );
+          const branchExists = branchRef !== null;
+          const parentRef =
+            branchRef && !payload.reset
+              ? branchRef
+              : await g.getRef({ owner, repo: name, ref: `heads/${payload.base}` });
+          const parentSha = parentRef.data.object.sha;
 
           // New tree layered on the parent's tree (so unrelated files are kept).
           const parentCommit = await g.getCommit({ owner, repo: name, commit_sha: parentSha });
@@ -347,6 +366,149 @@ export class OctokitGitHubClient implements GitHubClient {
         TIMEOUT,
       ),
     );
+  }
+
+  async getDefaultBranch(repo: RepoRef): Promise<string> {
+    const res = await withRetry(() =>
+      withTimeout(this.octokit.rest.repos.get({ owner: repo.owner, repo: repo.name }), TIMEOUT),
+    ).catch(rethrowExternal);
+    return res.data.default_branch;
+  }
+
+  async listDir(repo: RepoRef, path: string, ref: string): Promise<string[]> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const res = await orIfMissing(
+            this.octokit.rest.repos.getContent({ owner: repo.owner, repo: repo.name, path, ref }),
+            null,
+          );
+          return res && Array.isArray(res.data) ? res.data.map((entry) => entry.name) : [];
+        })(),
+        TIMEOUT,
+      ),
+    ).catch(rethrowExternal);
+  }
+
+  async listWorkflowRuns(
+    repo: RepoRef,
+    workflowFile: string,
+    createdSince: string,
+  ): Promise<GhWorkflowRun[]> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const runs = await orIfMissing(
+            this.octokit.paginate(this.octokit.rest.actions.listWorkflowRuns, {
+              owner: repo.owner,
+              repo: repo.name,
+              workflow_id: workflowFile,
+              event: 'pull_request',
+              status: 'completed',
+              // GitHub's date filter works in whole seconds.
+              created: `>=${createdSince.replace(/\.\d+Z$/, 'Z')}`,
+              per_page: 100,
+            }),
+            [],
+          );
+          // GitHub lists only OPEN PRs on a run, so a merged PR needs a lookup by
+          // head branch. Skipped runs reviewed nothing and don't need a number.
+          const needsPr = runs.filter((r) => !r.pull_requests?.length && r.conclusion !== 'skipped');
+          const pulls = needsPr.length > 0 ? await this.pullsUpdatedSince(repo, createdSince) : [];
+          return runs.map((r) => ({
+            id: String(r.id),
+            attempt: r.run_attempt ?? 1,
+            conclusion: r.conclusion,
+            created_at: r.created_at,
+            started_at: r.run_started_at ?? null,
+            html_url: r.html_url,
+            head_branch: r.head_branch,
+            pr_number:
+              r.pull_requests?.[0]?.number ??
+              // Newest first: the PR of this branch that already existed at run time.
+              pulls.find((p) => p.branch === r.head_branch && p.createdAt <= r.created_at)?.number ??
+              null,
+          }));
+        })(),
+        TIMEOUT,
+      ),
+    ).catch(rethrowExternal);
+  }
+
+  /**
+   * PRs of every state touched since `since`, newest-created first. One list
+   * instead of one request per run; `head.ref` survives branch deletion.
+   */
+  private async pullsUpdatedSince(
+    repo: RepoRef,
+    since: string,
+  ): Promise<{ number: number; branch: string; createdAt: string }[]> {
+    const pulls = await this.octokit.paginate(
+      this.octokit.rest.pulls.list,
+      {
+        owner: repo.owner,
+        repo: repo.name,
+        state: 'all',
+        sort: 'updated',
+        direction: 'desc',
+        per_page: 100,
+      },
+      (res, done) => {
+        const last = res.data[res.data.length - 1];
+        if (last && Date.parse(last.updated_at) < Date.parse(since)) done();
+        return res.data
+          .filter((p) => p.head.repo?.full_name === p.base.repo.full_name)
+          .map((p) => ({ number: p.number, branch: p.head.ref, createdAt: p.created_at }));
+      },
+    );
+    return pulls.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async downloadRunArtifact(
+    repo: RepoRef,
+    runId: string,
+    opts: { name: string; notBefore: string; maxBytes: number },
+  ): Promise<Uint8Array | null> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const list = await orIfMissing(
+            this.octokit.rest.actions.listWorkflowRunArtifacts({
+              owner: repo.owner,
+              repo: repo.name,
+              run_id: Number(runId),
+              name: opts.name,
+              per_page: 100,
+            }),
+            null,
+          );
+          const newest = (list?.data.artifacts ?? [])
+            .filter(
+              (a) =>
+                a.name === opts.name &&
+                !a.expired &&
+                a.created_at !== null &&
+                Date.parse(a.created_at) >= Date.parse(opts.notBefore),
+            )
+            .sort((a, b) => Date.parse(b.created_at!) - Date.parse(a.created_at!))[0];
+          if (!newest || newest.size_in_bytes > opts.maxBytes) return null;
+
+          const res = await orIfMissing(
+            this.octokit.rest.actions.downloadArtifact({
+              owner: repo.owner,
+              repo: repo.name,
+              artifact_id: newest.id,
+              archive_format: 'zip',
+            }),
+            null,
+          );
+          if (!res) return null;
+          const bytes = new Uint8Array(res.data as ArrayBuffer);
+          return bytes.length > opts.maxBytes ? null : bytes;
+        })(),
+        TIMEOUT,
+      ),
+    ).catch(rethrowExternal);
   }
 
   async getIssue(repo: RepoRef, n: number): Promise<IssueMeta> {

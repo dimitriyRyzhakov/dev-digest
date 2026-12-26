@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type {
   AuthProvider,
   SecretsProvider,
@@ -31,7 +32,7 @@ import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
-import { FflateSkillArchive } from '../adapters/skill-archive/index.js';
+import { FflateSkillArchive, zipTextFiles } from '../adapters/skill-archive/index.js';
 import { SkillsRepository } from '../modules/skills/repository.js';
 import { SkillsService } from '../modules/skills/service.js';
 import { ConventionsRepository } from '../modules/conventions/repository.js';
@@ -61,6 +62,8 @@ import { BriefRepository } from '../modules/brief/repository.js';
 import { BriefService } from '../modules/brief/service.js';
 import type { BriefLog } from '../modules/brief/ports.js';
 import { BRIEF_LIMITS } from '../modules/brief/constants.js';
+import { CiRepository } from '../modules/ci/repository.js';
+import { CiService } from '../modules/ci/service.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
@@ -135,6 +138,7 @@ export class Container {
   private _projectContextService?: ProjectContextService;
   private _onboardingService?: OnboardingService;
   private _briefService?: BriefService;
+  private _ciService?: CiService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -365,6 +369,40 @@ export class Container {
       systemPrompt: () => loadPromptTemplate('brief.system.md'),
       wrap: wrapUntrusted,
       timeoutMs: BRIEF_LIMITS.timeoutMs,
+    }));
+  }
+
+  /** Export to CI (M6): file generation, export PR / zip, import of Actions runs. No LLM. */
+  get ciService(): CiService {
+    return (this._ciService ??= new CiService({
+      store: new CiRepository(this.db),
+      agents: {
+        get: async (workspaceId, agentId) => {
+          const row = await this.agentsRepo.getById(workspaceId, agentId);
+          return row && {
+            id: row.id,
+            name: row.name,
+            version: row.version,
+            provider: row.provider,
+            model: row.model,
+            systemPrompt: row.systemPrompt,
+            strategy: row.strategy,
+            ciFailOn: row.ciFailOn,
+          };
+        },
+        activeSkills: async (agentId) =>
+          (await this.agentsRepo.linkedSkills(agentId))
+            .filter((l) => l.enabled && l.skill.enabled)
+            .map((l) => ({ id: l.skill.id, name: l.skill.name, body: l.skill.body })),
+      },
+      github: () => this.github(),
+      readBundle: () =>
+        readFile(this.config.runnerBundlePath, 'utf8').catch((err: NodeJS.ErrnoException) => {
+          if (err.code === 'ENOENT') return null;
+          throw err;
+        }),
+      zip: zipTextFiles,
+      readZipText: (archive, path, maxBytes) => this.skillArchive.readText(archive, path, maxBytes),
     }));
   }
 

@@ -1,6 +1,13 @@
-import type { Finding } from '@devdigest/shared';
+import type { Finding, GitHubReviewPayload, Verdict } from '@devdigest/shared';
 import { CiResultArtifact } from '@devdigest/shared';
 import { RunnerError } from './errors.js';
+
+/** The severity gate's review event → the verdict stored in the artifact. */
+const VERDICT_BY_EVENT: Record<GitHubReviewPayload['event'], Verdict> = {
+  APPROVE: 'approve',
+  COMMENT: 'comment',
+  REQUEST_CHANGES: 'request_changes',
+};
 
 /** Runner version string embedded in every artifact (informational only). */
 export const RUNNER_VERSION = '1';
@@ -11,6 +18,8 @@ export interface BuildResultArtifactInput {
   durationMs: number;
   agent: string;
   prNumber: number;
+  /** Event computed by the severity gate, never the model's own verdict. */
+  event: GitHubReviewPayload['event'];
 }
 
 function severityCounts(findings: Finding[]): { critical: number; warning: number; suggestion: number } {
@@ -41,6 +50,7 @@ export function buildResultArtifact(input: BuildResultArtifactInput): CiResultAr
     agent: input.agent,
     version: RUNNER_VERSION,
     pr_number: input.prNumber,
+    verdict: VERDICT_BY_EVENT[input.event],
   };
   const result = CiResultArtifact.safeParse(candidate);
   if (!result.success) {

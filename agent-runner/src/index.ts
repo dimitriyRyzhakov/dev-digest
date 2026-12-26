@@ -2,9 +2,10 @@
  * @devdigest/agent-runner — CI runner CLI (T8).
  *
  * Invoked by the generated GitHub Actions workflow as
- * `node .devdigest/runner/index.js` (`server/src/modules/ci/constants.ts` /
- * `workflow.ts`) — bundled by `ncc` into a single self-contained
- * `dist/index.js` (T7) with no runtime dependency on `node_modules/@devdigest/*`.
+ * `node .devdigest/runner/index.mjs` (`server/src/modules/ci/domain.ts`) —
+ * bundled by `ncc` into a single self-contained `dist/index.js` (T7) with no
+ * runtime dependency on `node_modules/@devdigest/*`. Exported as `.mjs` so Node
+ * runs it as ESM whatever the target repo's `package.json` says.
  *
  * Reads CI-injected env vars directly (OPENROUTER_API_KEY, GITHUB_TOKEN,
  * GITHUB_REPOSITORY, PR_NUMBER). This is intentional, not a `SecretsProvider`
@@ -60,21 +61,14 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   return result.exitCode;
 }
 
-// Only run when executed directly (CI), never on import (tests import `main`
-// / `runCi` directly and drive them with injected fixtures).
-const isDirectRun =
-  typeof process !== 'undefined' &&
-  process.argv[1] != null &&
-  import.meta.url === `file://${process.argv[1]}`;
-
-if (isDirectRun) {
-  main().then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (err) => {
-      console.error('[agent-runner] fatal error:', err);
-      process.exitCode = 1;
-    },
-  );
-}
+// Always run: this file is only ever the bundle's entry (tests import `run.ts`).
+// An "is this the main module" check could silently exit 0 without reviewing.
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (err) => {
+    console.error('[agent-runner] fatal error:', err);
+    process.exitCode = 1;
+  },
+);

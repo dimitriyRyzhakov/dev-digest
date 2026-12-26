@@ -105,6 +105,20 @@ if [ "$DB_ONLY" -eq 1 ]; then
   exit 0
 fi
 
+# --- CI runner bundle ("Export to CI") ---------------------------------------
+# The API reads agent-runner/dist/index.js on each export. Rebuild it when it is
+# missing or older than any source it inlines; a failed build must not stop the stack.
+build_runner() {
+  local bundle=agent-runner/dist/index.js
+  if [ -f "$bundle" ] && [ -z "$(find agent-runner/src reviewer-core/src server/src/vendor/shared -type f -newer "$bundle" | head -n 1)" ]; then
+    return 0
+  fi
+  install_if_needed agent-runner || return 1
+  log "building the CI runner bundle"
+  (cd agent-runner && pnpm build)
+}
+build_runner || warn "CI runner build failed — Export to CI stays unavailable or uses the old bundle"
+
 # --- dev servers -------------------------------------------------------------
 SERVER_PID=""
 cleanup() {

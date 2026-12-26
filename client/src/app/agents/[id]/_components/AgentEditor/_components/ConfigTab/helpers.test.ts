@@ -18,7 +18,7 @@ const AGENT: Agent = {
 };
 
 describe("ConfigTab helpers", () => {
-  it("round-trips agent → form → patch with snake_case API fields", () => {
+  it("round-trips agent → form → patch with snake_case API fields, without the CI tab's ci_fail_on", () => {
     expect(toAgentPatch(toConfigForm(AGENT))).toEqual({
       name: "Security Reviewer",
       description: "Flags secrets",
@@ -26,7 +26,6 @@ describe("ConfigTab helpers", () => {
       model: "gpt-4.1",
       system_prompt: "You are a security reviewer.",
       strategy: "single-pass",
-      ci_fail_on: "critical",
       repo_intel: true,
       enabled: false,
     });

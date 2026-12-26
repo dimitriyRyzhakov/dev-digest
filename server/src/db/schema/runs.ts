@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision, uniqueIndex } from 'drizzle-orm/pg-core';
 import { workspaces } from './core';
 import { agents } from './agents';
 import { pullRequests } from './pulls';
@@ -31,7 +31,18 @@ export const agentRuns = pgTable('agent_runs', {
   score: integer('score'),
   /** Findings that tripped the agent's gate (severity ≥ ciFailOn). */
   blockers: integer('blockers'),
-});
+  // Set only on runs imported from GitHub Actions (source='ci').
+  ciRepo: text('ci_repo'),
+  ciPrNumber: integer('ci_pr_number'),
+  ciVerdict: text('ci_verdict', { enum: ['request_changes', 'approve', 'comment'] }),
+  ciUrl: text('ci_url'),
+  githubRunId: text('github_run_id'),
+  /** Re-run number on GitHub; a higher one updates the same row. */
+  githubRunAttempt: integer('github_run_attempt'),
+}, (t) => ({
+  /** One row per GitHub run; local runs keep NULL and never conflict. */
+  githubRunUq: uniqueIndex('agent_runs_ws_github_run_uq').on(t.workspaceId, t.githubRunId),
+}));
 
 /** Whole trace of one run as a SINGLE jsonb document. */
 export const runTraces = pgTable('run_traces', {

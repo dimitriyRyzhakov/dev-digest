@@ -9,8 +9,16 @@ export const ciInstallations = pgTable('ci_installations', {
   repo: text('repo').notNull(),
   targetType: text('target_type', { enum: ['gha', 'circle', 'jenkins', 'cli'] }).notNull(),
   installedAt: timestamp('installed_at', { withTimezone: true }).defaultNow().notNull(),
+  /** Agent version at the last export. */
+  agentVersion: integer('agent_version'),
+  /** Manifest file name in the repository; kept when the agent is renamed. */
+  manifestFile: text('manifest_file'),
+  /** `removed` = the manifest is no longer in the repository. */
+  state: text('state', { enum: ['pr_open', 'active', 'removed'] }),
+  prUrl: text('pr_url'),
 });
 
+/** Unused: imported CI runs are `agent_runs` rows with source='ci'. */
 export const ciRuns = pgTable('ci_runs', {
   id: uuid('id').primaryKey().defaultRandom(),
   ciInstallationId: uuid('ci_installation_id').references(() => ciInstallations.id, {
