@@ -5,7 +5,7 @@ Measured values only, no estimate of a sequential run. A value nobody measured s
 
 | Date | Features (A / B) | Cost A + B | Start → green merge | Overlap of active work | Human review | Shared files / conflicts | Fix rounds A / B | Check runs until green | Result |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-12-26 | Multi-Agent Review (M7) / Export to CI (M6) | $26.37 + $31.37 = **$57.74** (45.0M + 43.8M tokens) | 08:43 → 11:12 CET = **2 h 29 min** | **53 min** (active: A 62, B 62) | not measured; answers to agent questions: A 2.1, B 6.5 min | 7 / **6** (0 for A, 6 for B) | 0 / 2 | 7 runs, 2 of them repeats | Merged locally in `feat/l07-multi-agent-ci-export`; GitHub part open |
+| 2026-12-26 | Multi-Agent Review (M7) / Export to CI (M6) | $26.37 + $31.37 = **$57.74** (45.0M + 43.8M tokens) | 08:43 → 11:12 CET = **2 h 29 min** | **53 min** (active: A 62, B 62) | not measured; answers to agent questions: A 2.1, B 6.5 min | 7 / **6** (0 for A, 6 for B) | 0 / 2 | 7 runs, 2 of them repeats | [PR 16](https://github.com/dimitriyRyzhakov/dev-digest/pull/16), [summary](2026-12-26-l07-summary.md) |
 
 ## How the values are measured
 
