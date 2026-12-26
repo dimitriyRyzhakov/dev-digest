@@ -37,6 +37,7 @@ const run = (id: string, attempt = 1): GhWorkflowRun => ({
   html_url: `https://github.com/acme/x/actions/runs/${id}`,
   pr_number: 12,
   head_branch: 'feat',
+  from_fork: false,
 });
 
 let seq = 0;

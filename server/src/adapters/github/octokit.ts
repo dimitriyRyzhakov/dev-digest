@@ -413,7 +413,10 @@ export class OctokitGitHubClient implements GitHubClient {
           );
           // GitHub lists only OPEN PRs on a run, so a merged PR needs a lookup by
           // head branch. Skipped runs reviewed nothing and don't need a number.
-          const needsPr = runs.filter((r) => !r.pull_requests?.length && r.conclusion !== 'skipped');
+          const fromFork = (r: (typeof runs)[number]) => r.head_repository?.id !== r.repository.id;
+          const needsPr = runs.filter(
+            (r) => !r.pull_requests?.length && r.conclusion !== 'skipped' && !fromFork(r),
+          );
           const pulls = needsPr.length > 0 ? await this.pullsUpdatedSince(repo, createdSince) : [];
           return runs.map((r) => ({
             id: String(r.id),
@@ -423,6 +426,7 @@ export class OctokitGitHubClient implements GitHubClient {
             started_at: r.run_started_at ?? null,
             html_url: r.html_url,
             head_branch: r.head_branch,
+            from_fork: fromFork(r),
             pr_number:
               r.pull_requests?.[0]?.number ??
               // Newest first: the PR of this branch that already existed at run time.

@@ -155,6 +155,8 @@ export interface GhWorkflowRun {
   started_at: string | null;
   html_url: string;
   head_branch: string | null;
+  /** The run's code comes from another (or a deleted) repository. */
+  from_fork: boolean;
   pr_number: number | null;
 }
 

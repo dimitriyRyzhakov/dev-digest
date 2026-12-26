@@ -81,16 +81,16 @@ export function FindingCard({
   onAction,
   pending,
   source,
-  inline = false,
-  showLearn = false,
+  variant = "card",
 }: {
   f: FindingRecord;
   focused?: boolean;
   defaultExpanded?: boolean;
-  /** Rendered under its own diff line: drop the file:line meta row (one-line header). */
-  inline?: boolean;
-  /** Show the Learn button — always disabled, it needs the Memory feature. */
-  showLearn?: boolean;
+  /**
+   * `inline` — under its own diff line: no file:line meta row (one-line header).
+   * `multi-agent` — adds the Learn button, always disabled: it needs the Memory feature.
+   */
+  variant?: "card" | "inline" | "multi-agent";
   onAction?: (action: FindingActionKind, reply?: string) => void;
   pending?: boolean;
   /** Where the finding's file lives on GitHub; both parts set → file:line links there. */
@@ -123,7 +123,7 @@ export function FindingCard({
             {accepted && <span style={s.acceptedTag}>{t("finding.accepted")}</span>}
             {dismissed && <span style={s.dismissedTag}>{t("finding.dismissed")}</span>}
           </div>
-          {!inline && (
+          {variant !== "inline" && (
             <div style={s.metaRow}>
               <MonoLink href={fileHref}>
                 {f.file}:{lineLabel(f)}
@@ -170,7 +170,7 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
-            {showLearn && (
+            {variant === "multi-agent" && (
               <Button kind="ghost" size="sm" icon="Brain" disabled title={t("finding.learnNeedsMemory")}>
                 {t("finding.learn")}
               </Button>

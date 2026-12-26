@@ -67,6 +67,8 @@ describe('OctokitGitHubClient for Export to CI', () => {
       html_url: 'https://github.com/acme/api/actions/runs/1',
       pull_requests: [],
       head_branch: 'feat',
+      repository: { id: 1 },
+      head_repository: { id: 1 },
     };
     const pull = (number: number, created_at: string, from = 'acme/api') => ({
       number,
@@ -89,6 +91,21 @@ describe('OctokitGitHubClient for Export to CI', () => {
       '2026-12-20T00:00:00.000Z',
     );
     expect(runs).toMatchObject([{ id: '1', attempt: 1, pr_number: 7 }]);
+  });
+
+  it.each([
+    ['a fork', { id: 2 }],
+    ['a deleted repository', null],
+  ])('marks a run from %s and does not look up its PR', async (_name, head_repository) => {
+    const calls = stubGitHub({
+      'GET /actions/workflows/x.yml/runs': {
+        total_count: 1,
+        workflow_runs: [{ id: 1, conclusion: 'success', head_branch: 'feat', repository: { id: 1 }, head_repository }],
+      },
+    });
+    const runs = await new OctokitGitHubClient('t').listWorkflowRuns(REPO, 'x.yml', '2026-12-20T00:00:00.000Z');
+    expect(runs).toMatchObject([{ from_fork: true, pr_number: null }]);
+    expect(calls).toHaveLength(1);
   });
 
   it('answers empty when the workflow or directory does not exist', async () => {

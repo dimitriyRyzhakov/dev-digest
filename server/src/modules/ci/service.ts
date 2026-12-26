@@ -198,6 +198,8 @@ export class CiService {
     const known = await this.deps.store.knownRuns(workspaceId, repo.fullName);
     for (const run of runs) {
       if (run.conclusion === 'skipped' || run.head_branch === EXPORT_BRANCH) continue;
+      // A fork's author controls the workflow it ran, so its result can be forged.
+      if (run.from_fork) continue;
       if (run.attempt <= (known.get(run.id) ?? 0)) continue;
       const result = await this.readResult(gh, repo, run);
       await this.deps.store.upsertRun(workspaceId, {

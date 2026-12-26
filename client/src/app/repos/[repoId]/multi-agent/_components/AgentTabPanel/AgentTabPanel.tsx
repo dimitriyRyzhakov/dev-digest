@@ -63,7 +63,7 @@ export function AgentTabPanel({
           defaultExpanded={i === 0}
           pending={action.isPending}
           source={source}
-          showLearn
+          variant="multi-agent"
           onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
         />
       ))}

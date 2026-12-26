@@ -41,6 +41,7 @@ const run = (id: string, over: Partial<GhWorkflowRun> = {}): GhWorkflowRun => ({
   html_url: `https://github.com/acme/api/actions/runs/${id}`,
   pr_number: 5,
   head_branch: 'feat',
+  from_fork: false,
   ...over,
 });
 
@@ -208,6 +209,12 @@ describe('CiService.import', () => {
     const { service, runs } = imported({ workflowRuns: [run('1', { head_branch: 'devdigest/ci' })] });
     await service.import(WS);
     expect(runs).toEqual([]);
+  });
+
+  it('ignores runs of a fork, whose author can forge the result', async () => {
+    const { service, runs } = imported({ workflowRuns: [run('1', { from_fork: true }), run('2')] });
+    await service.import(WS);
+    expect(runs).toMatchObject([{ runId: '2' }]);
   });
 
   it('ignores skipped and already imported runs, but takes a re-run', async () => {
