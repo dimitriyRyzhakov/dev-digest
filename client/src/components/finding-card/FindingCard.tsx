@@ -82,12 +82,15 @@ export function FindingCard({
   pending,
   source,
   inline = false,
+  showLearn = false,
 }: {
   f: FindingRecord;
   focused?: boolean;
   defaultExpanded?: boolean;
   /** Rendered under its own diff line: drop the file:line meta row (one-line header). */
   inline?: boolean;
+  /** Show the Learn button — always disabled, it needs the Memory feature. */
+  showLearn?: boolean;
   onAction?: (action: FindingActionKind, reply?: string) => void;
   pending?: boolean;
   /** Where the finding's file lives on GitHub; both parts set → file:line links there. */
@@ -110,7 +113,7 @@ export function FindingCard({
   return (
     <div data-finding-id={f.id} style={s.card(!!focused, sevColor, muted)}>
       <div onClick={() => setExpanded((e) => !e)} style={s.header}>
-        <div style={s.badgeWrap}>
+        <div style={s.badgeWrap} role="img" aria-label={f.severity} title={f.severity}>
           <SeverityBadge severity={f.severity as Severity} compact />
         </div>
         <div style={s.headerMain}>
@@ -167,6 +170,11 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {showLearn && (
+              <Button kind="ghost" size="sm" icon="Brain" disabled title={t("finding.learnNeedsMemory")}>
+                {t("finding.learn")}
+              </Button>
+            )}
             <Button
               kind="ghost"
               size="sm"

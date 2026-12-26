@@ -1,7 +1,7 @@
 import type { Container } from '../../platform/container.js';
-import type { FindingActionKind, RunEventKind, RunTrace } from '@devdigest/shared';
+import type { FindingActionKind, MultiAgentRun, RunEventKind, RunTrace } from '@devdigest/shared';
 import { AppError, NotFoundError } from '../../platform/errors.js';
-import type { AgentRow } from '../../db/rows.js';
+import type { MultiRunReader, RunAgentInput, RunPullInput, RunRepoInput } from './ports.js';
 import { ReviewRepository } from './repository.js';
 import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
@@ -29,10 +29,12 @@ export class ReviewService {
   private repo: ReviewRepository;
   private agents: Container['agentsRepo'];
   private executor: ReviewRunExecutor;
+  private multiRuns: MultiRunReader;
 
   constructor(private container: Container) {
     this.repo = new ReviewRepository(container.db);
     this.agents = container.agentsRepo;
+    this.multiRuns = container.multiAgentQueryService;
     this.executor = new ReviewRunExecutor(
       container,
       this.repo,
@@ -52,7 +54,7 @@ export class ReviewService {
   async resolveTargets(
     workspaceId: string,
     opts: { agentId?: string; all?: boolean },
-  ): Promise<AgentRow[]> {
+  ): Promise<RunAgentInput[]> {
     if (opts.all) return this.agents.listEnabled(workspaceId);
     if (opts.agentId) {
       const agent = await this.agents.getById(workspaceId, opts.agentId);
@@ -109,7 +111,7 @@ export class ReviewService {
   async runReview(
     workspaceId: string,
     prId: string,
-    targets: AgentRow[],
+    targets: RunAgentInput[],
     logger?: Logger,
   ): Promise<{ runs: { run_id: string; agent_id: string; agent_name: string }[]; reviews: ReviewDto[] }> {
     const pull = await this.repo.getPull(workspaceId, prId);
@@ -121,7 +123,7 @@ export class ReviewService {
     // the client persists these in global state and subscribes to the SSE
     // stream. The actual (slow) review runs in the background below.
     const runs: { run_id: string; agent_id: string; agent_name: string }[] = [];
-    const jobs: { agent: AgentRow; runId: string }[] = [];
+    const jobs: { agent: RunAgentInput; runId: string }[] = [];
     for (const agent of targets) {
       const runId = await this.repo.createAgentRun({
         workspaceId,
@@ -141,6 +143,45 @@ export class ReviewService {
     });
 
     return { runs, reviews: [] };
+  }
+
+  /**
+   * Start one multi-run (M7): every distinct agent runs on the PR at the same
+   * time. Returns the stored multi-run while its agents still work.
+   */
+  async startMultiRun(
+    workspaceId: string,
+    prId: string,
+    agentIds: string[],
+    logger?: Logger,
+  ): Promise<MultiAgentRun> {
+    const pull: RunPullInput | undefined = await this.repo.getPull(workspaceId, prId);
+    if (!pull) throw new NotFoundError('Pull request not found');
+    const repo: RunRepoInput | undefined = await this.repo.getRepo(pull.repoId);
+    if (!repo) throw new NotFoundError('Repo not found');
+    const agents = new Map<string, RunAgentInput>();
+    for (const agentId of new Set(agentIds)) {
+      const agent = await this.agents.getById(workspaceId, agentId);
+      if (!agent) throw new NotFoundError('Agent not found');
+      agents.set(agentId, agent);
+    }
+
+    const { id, runs } = await this.repo.createMultiRun({
+      workspaceId,
+      prId,
+      agents: [...agents.values()].map((a) => ({ agentId: a.id, provider: a.provider, model: a.model })),
+    });
+    const jobs = runs.map((r) => ({ agent: agents.get(r.agentId)!, runId: r.id }));
+
+    // Fire-and-forget, like runReview.
+    void this.executor
+      .executeRuns(workspaceId, pull, repo, jobs, logger, { parallel: true })
+      .catch((err) => {
+        logger?.error({ prId, err: (err as Error).message }, 'review: background execution crashed');
+      });
+
+    const { run } = await this.multiRuns.get(workspaceId, prId, id);
+    return run!; // a named multi-run is found, or `get` throws
   }
 
   private publish(runId: string, kind: RunEventKind, msg: string, data?: unknown) {

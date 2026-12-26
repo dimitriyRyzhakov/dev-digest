@@ -51,6 +51,7 @@ import { BlastService } from '../modules/blast/service.js';
 import { PullLookupRepository } from '../modules/pulls/repository.js';
 import { PullLookupService } from '../modules/pulls/service.js';
 import { RunQueryService } from '../modules/reviews/run-query.service.js';
+import { MultiAgentQueryService } from '../modules/reviews/multi-agent-query.service.js';
 import { ProjectContextRepository } from '../modules/project-context/repository.js';
 import { ProjectContextService } from '../modules/project-context/service.js';
 import { OnboardingRepository } from '../modules/onboarding/repository.js';
@@ -135,6 +136,7 @@ export class Container {
   private _priceBook?: PriceBook;
   private _pullLookupService?: PullLookupService;
   private _runQueryService?: RunQueryService;
+  private _multiAgentQueryService?: MultiAgentQueryService;
   private _projectContextService?: ProjectContextService;
   private _onboardingService?: OnboardingService;
   private _briefService?: BriefService;
@@ -266,6 +268,11 @@ export class Container {
   /** Single-run read (`GET /runs/:id`): run status + its review. */
   get runQueryService(): RunQueryService {
     return (this._runQueryService ??= new RunQueryService({ runs: this.reviewRepo }));
+  }
+
+  /** Multi-run reads (M7): `GET /pulls/:id/multi-agent`, `GET /agents/run-estimates`. */
+  get multiAgentQueryService(): MultiAgentQueryService {
+    return (this._multiAgentQueryService ??= new MultiAgentQueryService({ runs: this.reviewRepo }));
   }
 
   /**

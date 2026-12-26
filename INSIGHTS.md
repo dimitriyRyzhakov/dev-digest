@@ -15,6 +15,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 - 2026-12-07 — Saving a 334-line implementation-planner report to `.claude/work/<slug>/plan.md` → don't retype it from the hand-back: parse the agent's task output JSONL with a small python script (last tool_use/text block starting `# Plan:` with `Status: READY`) and write it verbatim; the JSONL never enters context. Note `.claude/work/` is gitignored, so a plan that must ship in the PR needs `git add -f` (evidence: .claude/work/pr-brief/plan.md, .gitignore#.claude/work/)
 - 2026-12-07 — Parallel /sdd slices (server + client) both write the twin `vendor/shared` contract from the plan's Contracts section, so the copies drift only in comments → the client slice writes its copy first to unblock itself, then `cp` the server canonical file over it once slice A has written it (`diff` must print nothing; integration-checker re-diffs) (evidence: .claude/work/pr-brief/reports/implementer-B-1.md, client/src/vendor/shared/contracts/brief.ts)
 - 2026-12-26 — UI smoke of a GitHub-writing feature without a token or a real repo → a throwaway tsx script in `server/` that calls `buildApp` with a stateful `MockGitHubClient` subclass, a separate database in the local Postgres and `HOME` pointed at an empty folder (so `~/.devdigest/secrets.json` is not read), client on another port with `NEXT_PUBLIC_API_BASE`; drop the database and script afterwards (evidence: server/src/adapters/mocks.ts#MockGitHubClient)
+- 2026-12-26 — UI smoke of a branch with a new migration while the local Postgres is shared by several worktrees → copy the DB first (`createdb` + `pg_dump devdigest | psql -d <copy>` inside the container) and point the worktree API at it with `DATABASE_URL`; results, failed and running states can be built from existing runs with UPDATEs, and one ~$0.003 real run on that copy then exposed a duplicate the approved title-similarity threshold missed, though all unit tests were green (evidence: .claude/work/multi-agent-review/reports/ui-smoke.md)
 
 ## What Doesn't Work
 <!-- dead ends and antipatterns, with why — the most valuable section -->
@@ -68,6 +69,7 @@ Never edit or delete entries; correct with a new dated `supersedes …` entry.
 ## Recurring Errors & Fixes
 <!-- error message → fix -->
 - 2026-11-19 — `EADDRINUSE` on :3000/:3001 or port still busy after stopping a dev server → an earlier `./scripts/dev.sh` run leaves orphaned `next-server` / `tsx watch src/server.ts` processes; find them with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, kill the `tsx watch` parent (not only the child), then restart (evidence: scripts/dev.sh#cleanup)
+- 2026-12-26 — `pnpm db:migrate` fails with `constraint "eval_runs_case_id_eval_cases_id_fk" of relation "eval_runs" does not exist` → the local DB has earlier variants of 0020/0021 applied from a feature branch (older `created_at` in `drizzle.__drizzle_migrations` than `when` in `_journal.json`), so drizzle re-runs them; compare those two before blaming the new migration (evidence: server/src/db/migrations/meta/_journal.json)
 
 ## Session Notes
 <!-- ### YYYY-MM-DD + 1–3 bullets: what was done, what was decided -->

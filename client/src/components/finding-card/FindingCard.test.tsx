@@ -92,6 +92,18 @@ describe("FindingCard (smoke, both themes)", () => {
   });
 });
 
+describe("FindingCard Learn button", () => {
+  it("is absent by default and disabled with an explanation when shown", () => {
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded />);
+    expect(screen.queryByRole("button", { name: "Learn" })).toBeNull();
+    cleanup();
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded showLearn />);
+    const learn = screen.getByRole("button", { name: "Learn" });
+    expect(learn).toBeDisabled();
+    expect(learn).toHaveAttribute("title", "Learn needs the Memory feature, which is not available yet");
+  });
+});
+
 describe("FindingCard eval case action", () => {
   it("is disabled with an explanation until the finding is triaged", () => {
     renderWithIntl(<FindingCard f={FINDING} defaultExpanded />);
