@@ -1,8 +1,8 @@
 /* RunTraceDrawer — A5 Run Trace + Live Log drawer (720px). Ported from
    screen_trace.jsx. Tabs: Trace (Configuration / Stats / Prompt assembly /
    Tool calls / Raw output) and Live log (SSE via useRunEvents → LiveLogStream,
-   which has client-side Filter-input search). Default export so the PR-detail
-   page (A2) can mount it from the run-status area. */
+   which has client-side Filter-input search). Shared by the PR page and the
+   Multi-Agent Review results page. */
 "use client";
 
 import React from "react";
@@ -23,7 +23,8 @@ export interface RunTraceDrawerProps {
   prNumber?: number | null;
   /** Persisted findings of this run (shown in the Findings section). */
   findings?: FindingRecord[];
-  /** When true, the drawer defaults to the live log and streams SSE. */
+  /** When true, the drawer defaults to the live log and streams SSE. Read once,
+      on open: mount the drawer with `key={runId}` when the run can change. */
   running?: boolean;
   onClose: () => void;
 }
@@ -43,9 +44,12 @@ export default function RunTraceDrawer({
 }: RunTraceDrawerProps) {
   const t = useTranslations("runs");
   const [tab, setTab] = React.useState<string>(running ? "log" : "trace");
-  const { events, running: liveRunning } = useRunEvents(running ? [runId] : []);
+  // Kept for the drawer's lifetime: when the parent learns that the run finished,
+  // the stream and the lines already shown must stay.
+  const [live] = React.useState(running);
+  const { events, running: liveRunning } = useRunEvents(live ? [runId] : []);
   // Load the persisted trace once we're not (or no longer) running.
-  const stillRunning = running && liveRunning;
+  const stillRunning = live && liveRunning;
   const { data: trace, isLoading } = useRunTrace(runId, !stillRunning);
 
   // Copy the model's raw output to the clipboard (footer button), with a brief
@@ -61,7 +65,7 @@ export default function RunTraceDrawer({
   const log: LogLine[] = eventsToLog(events);
   // When historical, fall back to the trace's persisted log for the Live-log tab.
   const persistedLog: LogLine[] = traceLog(trace);
-  const shownLog = running ? log : persistedLog;
+  const shownLog = live ? log : persistedLog;
 
   const prCtx = prNumber != null ? `${t("drawer.pr", { number: prNumber })} · ` : "";
   const subtitle = `${prCtx}${stillRunning ? t("drawer.running") : t("drawer.completed")}`;
@@ -89,7 +93,7 @@ export default function RunTraceDrawer({
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab} pad="0" />
       <div style={s.tabBody}>
         {tab === "trace" ? (
-          isLoading && !trace ? (
+          !trace && (stillRunning || isLoading) ? (
             <div style={s.emptyNote}>
               {stillRunning ? t("drawer.tracePending") : t("drawer.loadingTrace")}
             </div>

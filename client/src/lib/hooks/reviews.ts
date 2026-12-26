@@ -9,15 +9,18 @@ import { notify } from "@/lib/toast";
 import { SILENT_ERROR_META } from "@/lib/query-meta";
 import { coreKeys } from "./core";
 import type {
+  AgentEstimate,
   BlastRadius,
   FindingActionKind,
+  MultiAgentRun,
+  MultiAgentRunResponse,
+  MultiAgentRunSummary,
   PrBriefResponse,
   PrHistory,
   PrIntentRecalculateResponse,
   PrIntentResponse,
   PrReviewComment,
   ReviewRecord,
-  ReviewRunResponse,
   RunEvent,
   RunSummary,
   SmartDiffResponse,
@@ -36,6 +39,12 @@ export const reviewKeys = {
   brief: (prId: string | null | undefined) => ["pr-brief", prId] as const,
   /** Mutation key of a brief generation — shared so every button of the PR sees it running. */
   briefGenerate: (prId: string | null | undefined) => ["pr-brief-generate", prId] as const,
+  /** Prefix: every multi-run read of the PR (named and latest). */
+  multiAgentAll: (prId: string | null | undefined) => ["pr-multi-agent", prId] as const,
+  multiAgent: (prId: string | null | undefined, runId?: string | null) =>
+    ["pr-multi-agent", prId, runId ?? "latest"] as const,
+  multiAgentHistory: (repoId: string) => ["multi-agent-history", repoId] as const,
+  agentEstimates: () => ["agent-run-estimates"] as const,
 };
 
 // ---- PR Brief (M5) — stored, generated on demand (one model call) ----
@@ -227,23 +236,58 @@ export function useCreatePrComment(prId: string | null | undefined) {
   });
 }
 
-// ---- Run a review (all enabled agents or a specific agent) ----
-export interface RunReviewInput {
-  prId: string;
-  agentId?: string;
-  all?: boolean;
+// ---- Multi-Agent Review (M7) ----
+/** One multi-run of the PR (`runId`, else the latest; `{ run: null }` when there is none).
+   Polls while any of its agents is running. */
+export function useMultiAgentRun(prId: string | null | undefined, runId?: string | null) {
+  return useQuery({
+    queryKey: reviewKeys.multiAgent(prId, runId),
+    queryFn: () =>
+      api.get<MultiAgentRunResponse>(
+        `/pulls/${prId}/multi-agent${runId ? `?run=${encodeURIComponent(runId)}` : ""}`,
+      ),
+    enabled: !!prId,
+    refetchInterval: (query) =>
+      query.state.data?.run?.columns.some((c) => c.status === "running") ? 4000 : false,
+  });
 }
 
-export function useRunReview() {
+/** The repo's latest multi-runs, newest first. Refreshes every 4 s while one is running. */
+export function useMultiAgentHistory(repoId: string) {
+  return useQuery({
+    queryKey: reviewKeys.multiAgentHistory(repoId),
+    queryFn: () => api.get<MultiAgentRunSummary[]>(`/repos/${repoId}/multi-agent-runs`),
+    refetchOnMount: "always",
+    refetchInterval: (query) => (query.state.data?.some((r) => r.status === "running") ? 4000 : false),
+  });
+}
+
+/** Average time and cost of every agent, from its latest successful runs. */
+export function useAgentEstimates() {
+  return useQuery({
+    queryKey: reviewKeys.agentEstimates(),
+    queryFn: () => api.get<AgentEstimate[]>("/agents/run-estimates"),
+  });
+}
+
+/** Start the chosen agents on a PR as one multi-run; resolves before they finish. */
+export function useStartMultiAgentRun() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ prId, agentId, all }: RunReviewInput) =>
-      api.post<ReviewRunResponse>(`/pulls/${prId}/review`, {
-        ...(agentId ? { agentId } : {}),
-        ...(all ? { all } : {}),
-      }),
-    onSuccess: (_d, { prId }) => {
-      qc.invalidateQueries({ queryKey: reviewKeys.list(prId) });
+    mutationFn: ({ prId, agentIds }: { prId: string; agentIds: string[] }) =>
+      api.post<MultiAgentRun>(`/pulls/${prId}/multi-agent-run`, { agent_ids: agentIds }),
+    // Both pickers show the failure inline (role=alert): no global toast on top.
+    meta: { [SILENT_ERROR_META]: true },
+    onSuccess: (run, { prId }) => {
+      qc.setQueryData<MultiAgentRunResponse>(reviewKeys.multiAgent(prId, run.id), { run });
+      for (const queryKey of [
+        reviewKeys.multiAgentAll(prId),
+        reviewKeys.runs(prId),
+        reviewKeys.activeRuns(prId),
+        reviewKeys.list(prId),
+      ]) {
+        qc.invalidateQueries({ queryKey });
+      }
     },
   });
 }
@@ -310,26 +354,28 @@ export function useRefreshOnRunsSettled(prId: string | null | undefined) {
 export function useFindingAction() {
   const qc = useQueryClient();
   return useMutation({
-    // prId is only read in onSuccess (to refresh that PR's reviews).
+    // prId is only read in onSuccess (to refresh that PR's reviews and multi-runs).
     mutationFn: ({ findingId, action, reply }: { findingId: string; action: FindingActionKind; reply?: string; prId?: string }) =>
       api.post<{ finding: ReviewRecord["findings"][number]; memoryId?: string }>(
         `/findings/${findingId}/${action}`,
         reply ? { reply } : undefined,
       ),
     onSuccess: (_d, { prId }) => {
-      if (prId) qc.invalidateQueries({ queryKey: reviewKeys.list(prId) });
+      if (!prId) return;
+      qc.invalidateQueries({ queryKey: reviewKeys.list(prId) });
+      qc.invalidateQueries({ queryKey: reviewKeys.multiAgentAll(prId) });
     },
   });
 }
 
 /**
  * Subscribe to a run's SSE event stream. Returns the accumulated RunEvents and a
- * `running` flag (true until the stream closes). Live status for the
- * RunReviewDropdown / Live Log. Multiple runIds are subscribed in parallel.
+ * `running` flag (true from the first render until the stream closes). Used by
+ * RunStatus and the trace drawer. Multiple runIds are subscribed in parallel.
  */
 export function useRunEvents(runIds: string[]) {
   const [events, setEvents] = React.useState<RunEvent[]>([]);
-  const [running, setRunning] = React.useState(false);
+  const [running, setRunning] = React.useState(runIds.length > 0);
   const key = runIds.join(",");
 
   React.useEffect(() => {

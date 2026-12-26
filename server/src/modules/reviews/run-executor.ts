@@ -7,9 +7,7 @@ import {
   type PromptSkill,
 } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
-import * as schema from '../../db/schema.js';
-import type { AgentRow } from '../../db/rows.js';
-import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
+import type { ReviewRepository, FindingRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
@@ -20,6 +18,9 @@ import type {
   ProjectContextResolver,
   ProjectContextRunInput,
   ResolvedPrIntent,
+  RunAgentInput,
+  RunPullInput,
+  RunRepoInput,
 } from './ports.js';
 
 /** What a run resolved for its Project context block (M5), kept for every trace path. */
@@ -70,13 +71,15 @@ export class ReviewRunExecutor {
    * Background execution of the queued agent runs (NOT awaited by the route).
    * Loads the diff + intent once, then map-reduces each agent, streaming events
    * over the runBus and persisting each review. Per-agent failures are isolated.
+   * Agents run one after another; `parallel` (multi-runs, M7) starts all at once.
    */
   async executeRuns(
     workspaceId: string,
-    pull: PullRow,
-    repo: typeof schema.repos.$inferSelect,
-    jobs: { agent: AgentRow; runId: string }[],
+    pull: RunPullInput,
+    repo: RunRepoInput,
+    jobs: { agent: RunAgentInput; runId: string }[],
     logger?: Logger,
+    opts: { parallel?: boolean } = {},
   ): Promise<void> {
     // ONE logger fanned out over every queued run: shared pre-work (diff +
     // intent) is streamed into each target agent's Live Log and persisted into
@@ -140,7 +143,8 @@ export class ReviewRunExecutor {
       runLog,
     );
 
-    for (const { agent, runId } of jobs) {
+    // Never rejects: one agent's failure must not stop or hide the others.
+    const runJob = async ({ agent, runId }: { agent: RunAgentInput; runId: string }) => {
       const agentStart = Date.now();
       logger?.info(
         { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
@@ -167,6 +171,12 @@ export class ReviewRunExecutor {
           `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
         );
       }
+    };
+
+    if (opts.parallel) {
+      await Promise.all(jobs.map(runJob));
+    } else {
+      for (const job of jobs) await runJob(job);
     }
   }
 
@@ -193,10 +203,10 @@ export class ReviewRunExecutor {
   /** Execute a single agent's review against a PR, streaming progress. */
   private async runOneAgent(
     workspaceId: string,
-    pull: PullRow,
-    repo: typeof schema.repos.$inferSelect,
+    pull: RunPullInput,
+    repo: RunRepoInput,
     diff: UnifiedDiff,
-    agent: AgentRow,
+    agent: RunAgentInput,
     runId: string,
     parentLog: RunLogger,
     intent: ResolvedPrIntent | null,
@@ -553,8 +563,8 @@ export class ReviewRunExecutor {
    */
   private traceFromBuffer(
     runId: string,
-    pull: PullRow,
-    agent: AgentRow,
+    pull: RunPullInput,
+    agent: RunAgentInput,
     grounding: string,
     durationMs = 0,
     projectContext: RunProjectContext | null = null,

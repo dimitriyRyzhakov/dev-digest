@@ -6,7 +6,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { RunTrace } from "@devdigest/shared";
 
 /** Query keys for run traces — the only place these arrays are spelled. */
@@ -19,6 +19,9 @@ export function useRunTrace(runId: string | null | undefined, enabled = true) {
     queryKey: traceKeys.run(runId),
     queryFn: () => api.get<RunTrace>(`/runs/${runId}/trace`),
     enabled: !!runId && enabled,
-    retry: false,
+    // The trace is saved just after the run's status changes, so a 404 may only
+    // be early: ask again for ~3 s before reporting that there is no trace.
+    retry: (failures, error) => error instanceof ApiError && error.status === 404 && failures < 3,
+    retryDelay: 1000,
   });
 }

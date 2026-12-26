@@ -9,8 +9,9 @@ import { useTranslations } from "next-intl";
 import { Skeleton, ErrorState } from "@devdigest/ui";
 import { AppShell } from "@/components/app-shell";
 import { RepoNotFound } from "@/components/repo-not-found";
+import { RunTraceDrawer } from "@/components/run-trace-drawer";
 import { usePrIdByNumber, usePullDetail } from "@/lib/hooks";
-import { usePrReviews, usePrRunsRefresh } from "@/lib/hooks/reviews";
+import { usePrReviews } from "@/lib/hooks/reviews";
 import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
 import { ApiError } from "@/lib/api";
 import { githubPrUrl } from "@/lib/github-urls";
@@ -18,7 +19,6 @@ import { PrDetailHeader } from "../PrDetailHeader";
 import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
-import RunTraceDrawer from "../RunTraceDrawer";
 import {
   collectFindings,
   diffFocus,
@@ -40,7 +40,6 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: numbe
   const { prId, isLoading: pullsLoading } = usePrIdByNumber(repoId, number);
   const { data: pr, isLoading: detailLoading, isError, error, refetch } = usePullDetail(prId);
   const { data: reviews } = usePrReviews(prId);
-  const refresh = usePrRunsRefresh(prId);
   const isLoading = pullsLoading || (prId != null && detailLoading);
 
   const tab = search.get("tab") ?? "overview";
@@ -107,12 +106,11 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: numbe
       <PrDetailHeader
         pr={pr}
         prId={prId}
+        repoId={repoId}
         tab={tab}
         findingsCount={findingsCount}
         githubUrl={repoFullName ? githubPrUrl(repoFullName, pr.number) : null}
         onSetTab={setTab}
-        onRunStart={() => setTab("findings")}
-        onRunsStarted={refresh.activeRuns}
       />
 
       <div style={s.body}>

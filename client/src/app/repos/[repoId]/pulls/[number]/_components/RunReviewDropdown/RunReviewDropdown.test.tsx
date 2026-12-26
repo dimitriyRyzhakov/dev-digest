@@ -10,7 +10,8 @@ vi.mock("@/lib/hooks/agents", () => ({
   useAgents: () => ({ data: [{ id: "a1", name: "Security", model: "gpt-4.1", enabled: true }] }),
 }));
 vi.mock("@/lib/hooks/reviews", () => ({
-  useRunReview: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useStartMultiAgentRun: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useAgentEstimates: () => ({ data: [] }),
 }));
 
 import { RunReviewDropdown } from "./RunReviewDropdown";
@@ -27,7 +28,7 @@ function renderWithIntl(ui: React.ReactElement) {
 
 describe("RunReviewDropdown (smoke)", () => {
   it("renders the trigger label", () => {
-    renderWithIntl(<RunReviewDropdown prId="pr1" />);
+    renderWithIntl(<RunReviewDropdown prId="pr1" repoId="r1" prNumber={7} />);
     expect(screen.getByText("Run Review")).toBeInTheDocument();
   });
 });

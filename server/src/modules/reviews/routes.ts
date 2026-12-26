@@ -1,7 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { RunRequest } from '@devdigest/shared';
-import type { RunEvent, RunResult } from '@devdigest/shared';
+import { z } from 'zod';
+import { MultiAgentRunRequest, RunRequest } from '@devdigest/shared';
+import type {
+  AgentEstimate,
+  MultiAgentRun,
+  MultiAgentRunResponse,
+  MultiAgentRunSummary,
+  RunEvent,
+  RunResult,
+} from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
@@ -10,6 +18,10 @@ import { ReviewService } from './service.js';
 /**
  * reviews module.
  *   POST   /pulls/:id/review  {agentId} | {all:true}  → run review(s); returns runs
+ *   POST   /pulls/:id/multi-agent-run  {agent_ids}     → MultiAgentRun: 1–5 agents, started at once
+ *   GET    /pulls/:id/multi-agent[?run=]               → the named (or latest) multi-run, or run: null
+ *   GET    /repos/:id/multi-agent-runs                 → the repo's 20 latest multi-runs
+ *   GET    /agents/run-estimates                       → average time and cost per agent
  *   GET    /runs/:id                                   → RunResult: run status + its review (null until done)
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
@@ -17,6 +29,10 @@ import { ReviewService } from './service.js';
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
+
+/** `?run=<multi-run id>`; without it the latest multi-run is returned. */
+const MultiAgentQuery = z.object({ run: z.string().uuid().optional() });
+
 export default async function reviewsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
   const { container } = app;
@@ -42,6 +58,42 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
       req.log,
     );
     return { pr_id: req.params.id, runs, reviews };
+  });
+
+  // ---- Multi-agent review: start up to 5 agents at once, read, estimate ----
+  app.post(
+    '/pulls/:id/multi-agent-run',
+    {
+      schema: { params: IdParams, body: MultiAgentRunRequest },
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (req): Promise<MultiAgentRun> => {
+      const { workspaceId } = await getContext(container, req);
+      return service.startMultiRun(workspaceId, req.params.id, req.body.agent_ids, req.log);
+    },
+  );
+
+  app.get(
+    '/pulls/:id/multi-agent',
+    { schema: { params: IdParams, querystring: MultiAgentQuery } },
+    async (req): Promise<MultiAgentRunResponse> => {
+      const { workspaceId } = await getContext(container, req);
+      return container.multiAgentQueryService.get(workspaceId, req.params.id, req.query.run);
+    },
+  );
+
+  app.get(
+    '/repos/:id/multi-agent-runs',
+    { schema: { params: IdParams } },
+    async (req): Promise<MultiAgentRunSummary[]> => {
+      const { workspaceId } = await getContext(container, req);
+      return container.multiAgentQueryService.history(workspaceId, req.params.id);
+    },
+  );
+
+  app.get('/agents/run-estimates', async (req): Promise<AgentEstimate[]> => {
+    const { workspaceId } = await getContext(container, req);
+    return container.multiAgentQueryService.estimates(workspaceId);
   });
 
   // ---- SSE: live run events (replay buffer first, then live; ends on done) -

@@ -1,9 +1,15 @@
 import type {
+  AgentEstimate,
+  CiFailOn,
   IntentTraceSnapshot,
+  MultiAgentRunResponse,
+  MultiAgentRunSummary,
   PrIntentRecord,
   ProjectContextEntry,
   ProjectContextUnavailable,
+  Provider,
   ReviewRecord,
+  ReviewStrategy,
   RunEventKind,
   RunSummary,
   UnifiedDiff,
@@ -44,6 +50,31 @@ export interface IntentRepoInput {
   name: string;
   fullName: string;
   clonePath: string | null;
+}
+
+/** The PR fields a review run needs. */
+export interface RunPullInput extends IntentPullInput {
+  repoId: string;
+  author: string;
+  base: string;
+}
+
+/** The repo fields a review run needs. */
+export interface RunRepoInput extends IntentRepoInput {
+  id: string;
+}
+
+/** The agent fields a review run needs. */
+export interface RunAgentInput {
+  id: string;
+  name: string;
+  version: number;
+  provider: Provider;
+  model: string;
+  systemPrompt: string;
+  strategy: ReviewStrategy;
+  ciFailOn: CiFailOn;
+  repoIntel: boolean;
 }
 
 /** Shared review pre-step: classify the PR's intent once per run request (IntentService). */
@@ -103,4 +134,35 @@ export interface RunReadStore {
 
 export interface RunQueryDeps {
   runs: RunReadStore;
+}
+
+/** A stored multi-run (M7) with its agent runs and the reviews they produced. */
+export interface MultiRunRecord {
+  id: string;
+  pr_id: string;
+  pr_number: number;
+  ran_at: string;
+  /** By agent name, then run id. */
+  runs: RunSummary[];
+  reviews: ReviewRecord[];
+}
+
+/** Read side of multi-runs and agent estimates (M7); all workspace-scoped. */
+export interface MultiAgentReadStore {
+  getPull(workspaceId: string, prId: string): Promise<{ id: string } | undefined>;
+  /** The named multi-run of the PR, or its latest one when no id is given. */
+  getMultiRun(workspaceId: string, prId: string, id?: string): Promise<MultiRunRecord | undefined>;
+  /** The repo's latest multi-runs, newest first. */
+  listMultiRuns(workspaceId: string, repoId: string): Promise<MultiAgentRunSummary[]>;
+  /** One estimate per agent of the workspace. */
+  agentEstimates(workspaceId: string): Promise<AgentEstimate[]>;
+}
+
+export interface MultiAgentQueryDeps {
+  runs: MultiAgentReadStore;
+}
+
+/** Reads a stored multi-run for the use case that starts one (MultiAgentQueryService). */
+export interface MultiRunReader {
+  get(workspaceId: string, prId: string, runId?: string): Promise<MultiAgentRunResponse>;
 }
