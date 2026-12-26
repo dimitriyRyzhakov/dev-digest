@@ -1,0 +1,45 @@
+name: DevDigest review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    # Forks get no secrets, so their pull requests are not reviewed.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # The reviewer comes from the default branch. The author of a pull request
+      # controls its head and picks its base, so neither can be trusted.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Review the pull request
+        run: |
+          if [ ! -f .devdigest/runner/index.mjs ]; then
+            echo "::notice::DevDigest is not installed on the default branch yet, so there was no review."
+            exit 0
+          fi
+          node .devdigest/runner/index.mjs
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEVDIGEST_POST_AS: github_review
+          DEVDIGEST_RESULT_PATH: ${{ runner.temp }}/devdigest-result.json
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devdigest-result
+          path: ${{ runner.temp }}/devdigest-result.json
+          overwrite: true
