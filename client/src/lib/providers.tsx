@@ -34,7 +34,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         // toast (they are user actions). Queries only toast on network/5xx —
         // expected 4xx like a 404 "no tour yet" stay silent for inline empty states.
         queryCache: new QueryCache({
-          onError: (err) => {
+          onError: (err, query) => {
+            if (query.meta?.[SILENT_ERROR_META] === true) return;
             const status = err instanceof ApiError ? err.status : 500;
             if (status === 0 || status >= 500) notify.error(errorMessage(err));
           },

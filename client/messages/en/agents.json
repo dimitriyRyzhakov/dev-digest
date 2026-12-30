@@ -75,14 +75,6 @@
       "map-reduce": "Map-reduce — one call per file",
       "auto": "Auto — single pass, map-reduce when large"
     },
-    "ciFailOn": "CI gate",
-    "ciFailOnHint": "In GitHub Actions only: when should this agent's review block the PR (request changes + fail the check) vs just comment? Decided by finding severity, not the model. No effect on reviews shown in the studio.",
-    "ciFailOnOptions": {
-      "never": "Never block — comment only",
-      "critical": "Block on critical (recommended)",
-      "warning": "Block on warning or critical",
-      "any": "Block on any finding"
-    },
     "repoIntel": "Repo intelligence",
     "repoIntelHint": "Inject repo context (repo skeleton, callers of changed symbols, and a 'high blast-radius' note) into this agent's review prompt. On by default. Turning it off sends only the diff — useful for cheap models or self-contained PRs.",
     "save": "Save agent",

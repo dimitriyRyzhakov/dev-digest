@@ -12,7 +12,9 @@ import { coreKeys, usePrIdByNumber } from "./core";
 import {
   reviewKeys,
   useBriefGenerating,
+  useFindingAction,
   useGenerateBrief,
+  useMultiAgentRun,
   usePrBlast,
   usePrBrief,
   usePrHistory,
@@ -21,10 +23,11 @@ import {
   usePrSmartDiff,
   useRecalculateIntent,
   useRefreshOnRunsSettled,
+  useStartMultiAgentRun,
 } from "./reviews";
 import { repoIntelKeys } from "./repo-intel";
 import { SILENT_ERROR_META } from "@/lib/query-meta";
-import { traceKeys } from "./trace";
+import { traceKeys, useRunTrace } from "./trace";
 import { skillKeys, useSetAgentSkills } from "./skills";
 import { onboardingKeys, TOUR_POLL_MS, useGenerateTour, useOnboardingTour } from "./onboarding";
 
@@ -310,6 +313,99 @@ describe("usePrBrief / useGenerateBrief (M5)", () => {
       resolve(new Response(JSON.stringify({ brief }), { status: 200 }));
     });
     await waitFor(() => expect(result.current.running).toBe(false));
+  });
+});
+
+describe("multi-agent run hooks (M7)", () => {
+  const multiRun = (id: string, ...statuses: string[]) => ({ id, columns: statuses.map((status) => ({ status })) });
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("useMultiAgentRun refetches every 4 s while an agent runs and stops when all are finished", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json({ run: multiRun("m1", "done", "running") }))
+      .mockImplementation(async () => json({ run: multiRun("m1", "done", "failed") }));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useMultiAgentRun("pr1", "m1"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/multi-agent\?run=m1$/);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4100);
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("useMultiAgentRun without a run id asks for the latest one", async () => {
+    const fetchSpy = mockFetchJson({ run: null });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useMultiAgentRun("pr1"), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ run: null }));
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/pulls\/pr1\/multi-agent$/);
+  });
+
+  it("useStartMultiAgentRun posts the agent ids, seeds the new run and refreshes the PR's runs", async () => {
+    const run = multiRun("m2", "running");
+    const fetchSpy = mockFetchJson(run);
+    const { qc, wrapper } = setup();
+    const inval = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useStartMultiAgentRun(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ prId: "pr1", agentIds: ["a1", "a2"] });
+    });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/pulls\/pr1\/multi-agent-run$/);
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ agent_ids: ["a1", "a2"] });
+    expect(qc.getQueryData(reviewKeys.multiAgent("pr1", "m2"))).toEqual({ run });
+    expect(inval.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
+      ["pr-multi-agent", "pr1"],
+      ["pr-runs", "pr1"],
+      ["pr-active-runs", "pr1"],
+      ["reviews", "pr1"],
+    ]);
+    expect(qc.getMutationCache().getAll()[0]?.meta?.[SILENT_ERROR_META]).toBe(true);
+  });
+
+  it("useFindingAction refreshes the PR's reviews and its multi-runs", async () => {
+    mockFetchJson({ finding: {} });
+    const { qc, wrapper } = setup();
+    const inval = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useFindingAction(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ findingId: "f1", action: "accept", prId: "pr1" });
+    });
+    expect(inval.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
+      ["reviews", "pr1"],
+      ["pr-multi-agent", "pr1"],
+    ]);
+  });
+
+  it("useRunTrace asks again when the trace is not saved yet, but not on other errors", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json({ error: { code: "not_found", message: "no trace" } }, 404))
+      .mockResolvedValueOnce(json({ raw_output: "ok" }));
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useRunTrace("r1"), { wrapper });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ raw_output: "ok" }));
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    fetchSpy.mockReset();
+    fetchSpy.mockResolvedValue(json({}, 500));
+    const failed = renderHook(() => useRunTrace("r2"), { wrapper });
+    await waitFor(() => expect(failed.result.current.isError).toBe(true));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 

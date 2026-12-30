@@ -136,8 +136,10 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       llm: deps.llm,
       strategy: manifest.strategy,
       skills,
-      prDescription: ctx.body,
-      task: `Review PR #${ctx.prNumber}: ${ctx.title}`,
+      // The title is author-controlled, so it goes into the wrapped block and
+      // never into the trusted task line.
+      prDescription: ctx.title ? `Title: ${ctx.title}\n\n${ctx.body}` : ctx.body,
+      task: `Review PR #${ctx.prNumber}`,
     });
     const durationMs = now() - start;
 
@@ -159,6 +161,7 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      event: payload.event,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 

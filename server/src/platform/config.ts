@@ -2,6 +2,12 @@ import 'dotenv/config';
 import { z } from 'zod';
 import { homedir } from 'node:os';
 import { join, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** `agent-runner/dist/index.js` of this checkout, whatever the cwd is. */
+const DEFAULT_RUNNER_BUNDLE = fileURLToPath(
+  new URL('../../../agent-runner/dist/index.js', import.meta.url),
+);
 
 /**
  * Central, zod-validated environment config. Loaded once at startup.
@@ -36,6 +42,8 @@ const EnvSchema = z.object({
   API_ALLOWED_HOSTS: z.string().optional(),
   WEB_PORT: z.coerce.number().int().default(3000),
   DEVDIGEST_CLONE_DIR: z.string().optional(),
+  // Built CI runner that "Export to CI" ships (default: agent-runner/dist/index.js).
+  DEVDIGEST_RUNNER_BUNDLE: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // `.env` (and .env.example) ship `LOG_LEVEL=` empty; an empty string is not a
   // valid enum member, so coerce '' → undefined to fall through to the default.
@@ -60,6 +68,8 @@ export type AppConfig = {
   webPort: number;
   /** Absolute path where repos are cloned (~/.devdigest/workspace by default). */
   cloneDir: string;
+  /** Path of the built CI runner that the export puts into the repository. */
+  runnerBundlePath: string;
   /** Absolute path to the writable secrets store (BYO keys from the UI). */
   secretsPath: string;
   nodeEnv: 'development' | 'test' | 'production';
@@ -98,6 +108,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     allowedOrigins: [`http://localhost:${parsed.WEB_PORT}`, `http://127.0.0.1:${parsed.WEB_PORT}`],
     webPort: parsed.WEB_PORT,
     cloneDir,
+    runnerBundlePath: parsed.DEVDIGEST_RUNNER_BUNDLE || DEFAULT_RUNNER_BUNDLE,
     secretsPath: join(homedir(), '.devdigest', 'secrets.json'),
     nodeEnv: parsed.NODE_ENV,
     logLevel: parsed.LOG_LEVEL ?? (parsed.NODE_ENV === 'test' ? 'silent' : 'info'),

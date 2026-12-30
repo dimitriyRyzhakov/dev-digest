@@ -25,7 +25,7 @@ export function FindingList({
           key={f.id}
           f={f}
           defaultExpanded
-          inline={inline}
+          variant={inline ? "inline" : "card"}
           pending={api.pendingId === f.id}
           source={{ repoFullName: api.repoFullName, headSha: api.headSha }}
           onAction={(action) => api.onAction(f, action)}

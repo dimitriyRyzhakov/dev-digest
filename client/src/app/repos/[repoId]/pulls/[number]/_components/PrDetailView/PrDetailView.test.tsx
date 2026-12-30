@@ -35,7 +35,6 @@ vi.mock("@/lib/hooks", () => ({
 }));
 vi.mock("@/lib/hooks/reviews", () => ({
   usePrReviews: () => ({ data: [] }),
-  usePrRunsRefresh: () => ({ activeRuns: vi.fn() }),
 }));
 vi.mock("../PrDetailHeader", () => ({
   PrDetailHeader: ({ onSetTab }: { onSetTab: (t: string) => void }) => (
@@ -48,7 +47,11 @@ vi.mock("../OverviewTab", () => ({
   ),
 }));
 vi.mock("../FindingsTab", () => ({ FindingsTab: () => null }));
-vi.mock("../RunTraceDrawer", () => ({ default: () => null }));
+vi.mock("@/components/run-trace-drawer", () => ({
+  RunTraceDrawer: ({ runId, onClose }: { runId: string; onClose: () => void }) => (
+    <button onClick={onClose}>drawer-{runId}</button>
+  ),
+}));
 vi.mock("../DiffTab", () => ({
   DiffTab: ({ focus }: { focus: { file: string; line: number | null } | null }) => (
     <div data-testid="diff-focus">{JSON.stringify(focus)}</div>
@@ -70,6 +73,21 @@ beforeEach(() => {
   query = "";
 });
 afterEach(cleanup);
+
+describe("PrDetailView — run trace drawer", () => {
+  it("?trace=<run id> opens the shared drawer for that run; closing removes the param", () => {
+    query = "tab=findings&trace=run-9";
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: "drawer-run-9" }));
+    expect(replace).toHaveBeenCalledWith("/repos/r1/pulls/7?tab=findings");
+  });
+
+  it("is not mounted without ?trace", () => {
+    query = "tab=findings";
+    renderView();
+    expect(screen.queryByRole("button", { name: /^drawer-/ })).toBeNull();
+  });
+});
 
 describe("PrDetailView — brief deep link", () => {
   it("a file click on Overview opens ?tab=diff with the URL-encoded file and line", () => {

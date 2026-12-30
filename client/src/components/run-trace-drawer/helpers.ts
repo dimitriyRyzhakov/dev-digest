@@ -17,11 +17,6 @@ export function traceLog(trace: RunTrace | undefined): LogLine[] {
   return trace?.log.map((l) => ({ t: l.t, k: l.kind as LogLine["k"], m: l.msg })) ?? [];
 }
 
-/** Seconds-formatted duration. */
-export function formatSeconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)}s`;
-}
-
 /** Total tokens across the per-skill blocks sent in the system message (M2). */
 export function totalSkillTokens(blocks: readonly SkillBlock[]): number {
   return blocks.reduce((sum, b) => sum + b.tokens, 0);

@@ -138,6 +138,26 @@ export interface CommitFilesPayload {
   base: string;
   message: string;
   files: CommitFile[];
+  /** Start from `base` even when `branch` exists, dropping its old commits. */
+  reset?: boolean;
+}
+
+/** A finished `pull_request` run of one GitHub Actions workflow. */
+export interface GhWorkflowRun {
+  id: string;
+  /** 1 for the first execution, +1 for each re-run. */
+  attempt: number;
+  /** GitHub's conclusion ("success", "failure", "skipped", …). */
+  conclusion: string | null;
+  /** ISO time; stays the same across re-runs. */
+  created_at: string;
+  /** ISO start time of the latest attempt. */
+  started_at: string | null;
+  html_url: string;
+  head_branch: string | null;
+  /** The run's code comes from another (or a deleted) repository. */
+  from_fork: boolean;
+  pr_number: number | null;
 }
 
 export interface GitHubClient {
@@ -161,6 +181,27 @@ export interface GitHubClient {
   commitFiles(repo: RepoRef, payload: CommitFilesPayload): Promise<{ branch: string }>;
   /** The open PR whose head is `branch`, if any (so re-publish reuses it). */
   findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string } | null>;
+  getDefaultBranch(repo: RepoRef): Promise<string>;
+  /** Entry names of directory `path` at `ref`; `[]` when it does not exist. */
+  listDir(repo: RepoRef, path: string, ref: string): Promise<string[]>;
+  /**
+   * Finished `pull_request` runs of `workflowFile` created at or after
+   * `createdSince` (ISO time); `[]` when the workflow does not exist.
+   */
+  listWorkflowRuns(
+    repo: RepoRef,
+    workflowFile: string,
+    createdSince: string,
+  ): Promise<GhWorkflowRun[]>;
+  /**
+   * Zip bytes of the run's newest artifact called `name` created at or after
+   * `notBefore` (ISO time); `null` when missing, expired or over `maxBytes`.
+   */
+  downloadRunArtifact(
+    repo: RepoRef,
+    runId: string,
+    opts: { name: string; notBefore: string; maxBytes: number },
+  ): Promise<Uint8Array | null>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;

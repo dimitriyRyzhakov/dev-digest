@@ -1,6 +1,87 @@
 import type { CSSProperties } from "react";
+import { DROPDOWN_WIDTH } from "./constants";
 
-/** Co-located styles for RunReviewDropdown. This component renders only library
-   primitives (Button/Dropdown) and has no inline styles; the map is kept for
-   convention parity and future use. */
-export const s = {} satisfies Record<string, CSSProperties>;
+/** Co-located styles for RunReviewDropdown and its AgentPickerPanel. */
+export const s = {
+  root: { position: "relative", display: "inline-block" } satisfies CSSProperties,
+  dimmed: { opacity: 0.6 } satisfies CSSProperties,
+  panel: {
+    position: "absolute",
+    top: "calc(100% + 6px)",
+    right: 0,
+    width: DROPDOWN_WIDTH,
+    background: "var(--bg-elevated)",
+    border: "1px solid var(--border-strong)",
+    borderRadius: 9,
+    boxShadow: "var(--shadow-modal)",
+    padding: 6,
+    zIndex: 40,
+    animation: "ddpop .12s ease",
+  } satisfies CSSProperties,
+  divider: { height: 1, background: "var(--border)", margin: "6px 0" } satisfies CSSProperties,
+  warning: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "8px 10px",
+    fontSize: 13,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  warningIcon: { color: "var(--warn)", flexShrink: 0 } satisfies CSSProperties,
+  head: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "6px 10px",
+  } satisfies CSSProperties,
+  headLabel: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.07em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+  } satisfies CSSProperties,
+  clear: {
+    border: "none",
+    padding: 0,
+    background: "transparent",
+    color: "var(--accent)",
+    fontSize: 12.5,
+    fontWeight: 600,
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  agentRow: (disabled: boolean): CSSProperties => ({
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "7px 10px",
+    borderRadius: 6,
+    fontSize: 14,
+    fontWeight: 500,
+    opacity: disabled ? 0.5 : 1,
+    cursor: disabled ? "not-allowed" : "pointer",
+  }),
+  checkbox: { width: 15, height: 15, margin: 0, flexShrink: 0, accentColor: "var(--accent)" } satisfies CSSProperties,
+  agentIcon: { color: "var(--text-muted)", flexShrink: 0 } satisfies CSSProperties,
+  agentName: { flex: 1, minWidth: 0, overflowWrap: "anywhere" } satisfies CSSProperties,
+  muted: { color: "var(--text-muted)", fontWeight: 400 } satisfies CSSProperties,
+  time: { fontSize: 12, color: "var(--text-muted)", flexShrink: 0 } satisfies CSSProperties,
+  runArea: { padding: "4px 10px" } satisfies CSSProperties,
+  loading: { padding: "7px 10px", fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  hint: { marginTop: 8, fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  error: { marginTop: 8, fontSize: 12.5, color: "var(--crit)", overflowWrap: "anywhere" } satisfies CSSProperties,
+  linkRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    width: "100%",
+    padding: "8px 10px",
+    border: "none",
+    borderRadius: 6,
+    background: "transparent",
+    color: "var(--text-secondary)",
+    fontSize: 13.5,
+    textAlign: "left",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+} as const;

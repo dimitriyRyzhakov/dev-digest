@@ -5,7 +5,7 @@ import type { UnifiedDiff, DiffHunk } from '@devdigest/shared';
  * These are DevDigest's own exported artifacts, not the target repo's code:
  *
  *  - `.devdigest/` — the checked-in agent config AND the ncc runner bundle
- *    (`.devdigest/runner/index.js`), a single minified megafile. GitHub rejects
+ *    (`.devdigest/runner/index.mjs`), a single minified megafile. GitHub rejects
  *    an inline comment on such a file with 422 "diff too large" and — because a
  *    review is all-or-nothing — fails the ENTIRE review. This prefix is the fix
  *    for that 422; it only ever appears in the diff of the export/update PR
@@ -25,23 +25,47 @@ function isIgnoredDiffPath(path: string): boolean {
 }
 
 /**
+ * True only when BOTH sides of a `diff --git` section are surely ignored paths.
+ * The PR author chooses file names, so anything unclear (renames without
+ * hunks, git-quoted paths, odd headers) counts as not ignored: reviewing too
+ * much is safe, dropping a file is not.
+ */
+function isIgnoredSection(section: string[]): boolean {
+  const hunkAt = section.findIndex((line) => line.startsWith('@@ '));
+  const header = hunkAt === -1 ? section : section.slice(0, hunkAt);
+
+  // Text changes name each side on a line of its own.
+  const oldSide = header.find((line) => line.startsWith('--- '))?.slice(4);
+  const newSide = header.find((line) => line.startsWith('+++ '))?.slice(4);
+  if (oldSide !== undefined && newSide !== undefined) {
+    const ignoredSide = (side: string, prefix: string) =>
+      side === '/dev/null' || (side.startsWith(prefix) && isIgnoredDiffPath(side.slice(prefix.length)));
+    return ignoredSide(oldSide, 'a/') && ignoredSide(newSide, 'b/');
+  }
+
+  // Binary, empty and mode-only changes have just `diff --git a/<path> b/<path>`.
+  // Without a rename or copy both paths are equal, so the line splits in half.
+  if (header.some((line) => line.startsWith('rename ') || line.startsWith('copy '))) return false;
+  const paths = (section[0] ?? '').slice('diff --git '.length);
+  const path = paths.slice('a/'.length, (paths.length - 1) / 2);
+  return paths === `a/${path} b/${path}` && isIgnoredDiffPath(path);
+}
+
+/**
  * Remove whole `diff --git` sections for ignored paths from a raw unified diff,
- * keeping the raw text and the later-parsed file list consistent. GitHub's diff
- * media type emits exactly one `diff --git a/<path> b/<path>` header per file,
- * so splitting on that header and reading the new-side (`b/`) path is enough to
- * decide which sections to drop.
+ * keeping the raw text and the later-parsed file list consistent. Content lines
+ * always start with ` `, `+`, `-` or `\`, so only a real header starts a section.
  */
 export function stripIgnoredFiles(raw: string): string {
-  const kept: string[] = [];
-  let skipping = false;
+  const sections: string[][] = [[]];
   for (const line of raw.split('\n')) {
-    if (line.startsWith('diff --git')) {
-      const match = line.match(/ b\/(.*)$/);
-      skipping = isIgnoredDiffPath(match?.[1]?.trim() ?? '');
-    }
-    if (!skipping) kept.push(line);
+    if (line.startsWith('diff --git ')) sections.push([]);
+    sections[sections.length - 1]!.push(line);
   }
-  return kept.join('\n');
+  return sections
+    .filter((section) => section.length > 0 && !isIgnoredSection(section))
+    .map((section) => section.join('\n'))
+    .join('\n');
 }
 
 /**
@@ -75,6 +99,10 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
   let current: UnifiedDiff['files'][number] | null = null;
   let hunk: DiffHunk | null = null;
   let newLineCursor = 0;
+  // Lines the current hunk still owes per its `@@` header. Until both run out,
+  // `+++ x` is an added `++ x` and `--- x` a deleted `-- x`, not a file header.
+  let oldLeft = 0;
+  let newLeft = 0;
 
   const flushHunk = () => {
     if (current && hunk) current.hunks.push(hunk);
@@ -90,15 +118,18 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
     if (line.startsWith('diff --git')) {
       flushFile();
       current = { path: '', additions: 0, deletions: 0, hunks: [] };
+      oldLeft = newLeft = 0;
       continue;
     }
-    if (line.startsWith('+++ ')) {
+    const inHunk = oldLeft > 0 || newLeft > 0;
+    if (!inHunk && line.startsWith('+++ ')) {
       if (!current) current = { path: '', additions: 0, deletions: 0, hunks: [] };
       const p = line.slice(4).replace(/^b\//, '').trim();
       current.path = p === '/dev/null' ? current.path : p;
       continue;
     }
-    if (line.startsWith('--- ')) continue;
+    if (!inHunk && line.startsWith('--- ')) continue;
+    // Safe even inside a hunk: content always has a ` `, `+`, `-` or `\` prefix.
     const hh = line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
     if (hh) {
       flushHunk();
@@ -113,20 +144,27 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
         newLineNumbers: [],
       };
       newLineCursor = newStart;
+      oldLeft = hunk.oldLines;
+      newLeft = newLines;
       continue;
     }
     if (!current || !hunk) continue;
-    if (line.startsWith('+') && !line.startsWith('+++')) {
+    if (line.startsWith('\\')) continue; // "\ No newline at end of file"
+    if (line.startsWith('+')) {
       current.additions++;
       hunk.newLineNumbers.push(newLineCursor);
       newLineCursor++;
-    } else if (line.startsWith('-') && !line.startsWith('---')) {
+      newLeft--;
+    } else if (line.startsWith('-')) {
       current.deletions++;
+      oldLeft--;
       // deletion: no new-side line consumed
     } else {
       // context line: advances new-side cursor and counts as covered
       hunk.newLineNumbers.push(newLineCursor);
       newLineCursor++;
+      oldLeft--;
+      newLeft--;
     }
   }
   flushFile();

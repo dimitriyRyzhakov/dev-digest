@@ -1,7 +1,14 @@
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { Finding, ReviewRecord, RunSummary, RunTrace } from '@devdigest/shared';
-import type { RunReadStore } from './ports.js';
+import type {
+  AgentEstimate,
+  Finding,
+  MultiAgentRunSummary,
+  ReviewRecord,
+  RunSummary,
+  RunTrace,
+} from '@devdigest/shared';
+import type { MultiAgentReadStore, MultiRunRecord, RunReadStore } from './ports.js';
 
 /**
  * A2 — review data-access. The ONLY layer touching the DB for the review
@@ -23,9 +30,33 @@ export type ReviewRow = typeof t.reviews.$inferSelect;
 import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
+import * as multiRunRepo from './repository/multi-run.repo.js';
 
-export class ReviewRepository implements RunReadStore {
+export class ReviewRepository implements RunReadStore, MultiAgentReadStore {
   constructor(private db: Db) {}
+
+  // ---- multi-runs + agent estimates (MultiAgentReadStore) ------------------
+
+  /** Create a multi-run and one `running` agent run per agent, in one transaction. */
+  createMultiRun(values: {
+    workspaceId: string;
+    prId: string;
+    agents: { agentId: string; provider: string; model: string }[];
+  }): Promise<{ id: string; runs: { id: string; agentId: string }[] }> {
+    return multiRunRepo.createMultiRun(this.db, values);
+  }
+
+  listMultiRuns(workspaceId: string, repoId: string): Promise<MultiAgentRunSummary[]> {
+    return multiRunRepo.listMultiRuns(this.db, workspaceId, repoId);
+  }
+
+  getMultiRun(workspaceId: string, prId: string, id?: string): Promise<MultiRunRecord | undefined> {
+    return multiRunRepo.getMultiRun(this.db, workspaceId, prId, id);
+  }
+
+  agentEstimates(workspaceId: string): Promise<AgentEstimate[]> {
+    return multiRunRepo.agentEstimates(this.db, workspaceId);
+  }
 
   // ---- single-run read (RunReadStore, `GET /runs/:id`) -------------------
 

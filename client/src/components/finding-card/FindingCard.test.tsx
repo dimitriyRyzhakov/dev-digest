@@ -71,7 +71,7 @@ describe("FindingCard (smoke, both themes)", () => {
   });
 
   it("inline hides the file:line meta row; collapsed card is the title row only", () => {
-    renderWithIntl(<FindingCard f={FINDING} inline onAction={() => {}} />);
+    renderWithIntl(<FindingCard f={FINDING} variant="inline" onAction={() => {}} />);
     expect(screen.getByText("Hardcoded Stripe secret key")).toBeInTheDocument();
     expect(screen.queryByText("src/config.ts:11")).toBeNull();
     expect(screen.queryByText("Accept")).toBeNull();
@@ -89,6 +89,18 @@ describe("FindingCard (smoke, both themes)", () => {
     expect(onAction).toHaveBeenCalledWith("accept");
     fireEvent.click(screen.getByText("Dismiss"));
     expect(onAction).toHaveBeenCalledWith("dismiss");
+  });
+});
+
+describe("FindingCard Learn button", () => {
+  it("is absent by default and disabled with an explanation when shown", () => {
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded />);
+    expect(screen.queryByRole("button", { name: "Learn" })).toBeNull();
+    cleanup();
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded variant="multi-agent" />);
+    const learn = screen.getByRole("button", { name: "Learn" });
+    expect(learn).toBeDisabled();
+    expect(learn).toHaveAttribute("title", "Learn needs the Memory feature, which is not available yet");
   });
 });
 

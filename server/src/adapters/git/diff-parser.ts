@@ -18,6 +18,10 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
   let current: UnifiedDiff['files'][number] | null = null;
   let hunk: DiffHunk | null = null;
   let newLineCursor = 0;
+  // Lines the current hunk still owes per its `@@` header. Until both run out,
+  // `+++ x` is an added `++ x` and `--- x` a deleted `-- x`, not a file header.
+  let oldLeft = 0;
+  let newLeft = 0;
 
   const flushHunk = () => {
     if (current && hunk) current.hunks.push(hunk);
@@ -34,15 +38,18 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
       flushFile();
       // path resolved from +++ line below; placeholder for now
       current = { path: '', additions: 0, deletions: 0, hunks: [] };
+      oldLeft = newLeft = 0;
       continue;
     }
-    if (line.startsWith('+++ ')) {
+    const inHunk = oldLeft > 0 || newLeft > 0;
+    if (!inHunk && line.startsWith('+++ ')) {
       if (!current) current = { path: '', additions: 0, deletions: 0, hunks: [] };
       const p = line.slice(4).replace(/^b\//, '').trim();
       current.path = p === '/dev/null' ? current.path : p;
       continue;
     }
-    if (line.startsWith('--- ')) continue;
+    if (!inHunk && line.startsWith('--- ')) continue;
+    // Safe even inside a hunk: content always has a ` `, `+`, `-` or `\` prefix.
     const hh = line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
     if (hh) {
       flushHunk();
@@ -57,20 +64,27 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
         newLineNumbers: [],
       };
       newLineCursor = newStart;
+      oldLeft = hunk.oldLines;
+      newLeft = newLines;
       continue;
     }
     if (!current || !hunk) continue;
-    if (line.startsWith('+') && !line.startsWith('+++')) {
+    if (line.startsWith('\\')) continue; // "\ No newline at end of file"
+    if (line.startsWith('+')) {
       current.additions++;
       hunk.newLineNumbers.push(newLineCursor);
       newLineCursor++;
-    } else if (line.startsWith('-') && !line.startsWith('---')) {
+      newLeft--;
+    } else if (line.startsWith('-')) {
       current.deletions++;
+      oldLeft--;
       // deletion: no new-side line consumed
     } else {
       // context line: advances new-side cursor and counts as covered
       hunk.newLineNumbers.push(newLineCursor);
       newLineCursor++;
+      oldLeft--;
+      newLeft--;
     }
   }
   flushFile();

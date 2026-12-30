@@ -6,6 +6,7 @@
     "accept": "Accept",
     "dismiss": "Dismiss",
     "learn": "Learn",
+    "learnNeedsMemory": "Learn needs the Memory feature, which is not available yet",
     "replyToAuthor": "Reply to author",
     "replyPlaceholder": "Reply to the author about this finding…",
     "sendReply": "Send reply",
@@ -38,12 +39,20 @@
     }
   },
   "runReview": {
-    "runAll": "Run all enabled agents",
+    "pickAgents": "Pick agents to run",
+    "clear": "Clear",
+    "runMulti": "Run multi-agent review ({count})",
+    "maxHint": "At most {max} agents can run at once.",
+    "disabledTag": "(disabled)",
+    "noData": "no data",
+    "noAgents": "No agents yet — create one",
     "configureAgents": "Configure agents…",
     "running": "Running…",
     "runReview": "Run Review",
     "mergedWarning": "Already merged — review is informational",
-    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code."
+    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code.",
+    "loadingAgents": "Loading agents…",
+    "agentsError": "Couldn't load the agents — retry"
   },
   "runStatus": {
     "elapsed": "Running · {count} agent(s)",
@@ -191,7 +200,7 @@
     "reviewRuns": "Review runs",
     "reviewRunsHint": "grouped by run · newest first",
     "emptyTitle": "No findings yet",
-    "emptyBody": "Run a review to generate findings. Use Run Review ▾ above (run all enabled agents or a specific one).",
+    "emptyBody": "Run a review to generate findings. Use Run Review ▾ above to pick the agents to run.",
     "deleteReviewRun": "Delete this review run",
     "deleteRunConfirm": "Delete this run from history? (its logs are removed too)"
   }

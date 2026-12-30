@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type {
   AuthProvider,
   SecretsProvider,
@@ -31,7 +32,7 @@ import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
-import { FflateSkillArchive } from '../adapters/skill-archive/index.js';
+import { FflateSkillArchive, zipTextFiles } from '../adapters/skill-archive/index.js';
 import { SkillsRepository } from '../modules/skills/repository.js';
 import { SkillsService } from '../modules/skills/service.js';
 import { ConventionsRepository } from '../modules/conventions/repository.js';
@@ -50,6 +51,7 @@ import { BlastService } from '../modules/blast/service.js';
 import { PullLookupRepository } from '../modules/pulls/repository.js';
 import { PullLookupService } from '../modules/pulls/service.js';
 import { RunQueryService } from '../modules/reviews/run-query.service.js';
+import { MultiAgentQueryService } from '../modules/reviews/multi-agent-query.service.js';
 import { ProjectContextRepository } from '../modules/project-context/repository.js';
 import { ProjectContextService } from '../modules/project-context/service.js';
 import { OnboardingRepository } from '../modules/onboarding/repository.js';
@@ -61,6 +63,8 @@ import { BriefRepository } from '../modules/brief/repository.js';
 import { BriefService } from '../modules/brief/service.js';
 import type { BriefLog } from '../modules/brief/ports.js';
 import { BRIEF_LIMITS } from '../modules/brief/constants.js';
+import { CiRepository } from '../modules/ci/repository.js';
+import { CiService } from '../modules/ci/service.js';
 
 /** Classifier timeout for the review pre-step (M3); a slow model never blocks a review long. */
 const INTENT_TIMEOUT_MS = 20_000;
@@ -132,9 +136,11 @@ export class Container {
   private _priceBook?: PriceBook;
   private _pullLookupService?: PullLookupService;
   private _runQueryService?: RunQueryService;
+  private _multiAgentQueryService?: MultiAgentQueryService;
   private _projectContextService?: ProjectContextService;
   private _onboardingService?: OnboardingService;
   private _briefService?: BriefService;
+  private _ciService?: CiService;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
     this.config = config;
@@ -264,6 +270,11 @@ export class Container {
     return (this._runQueryService ??= new RunQueryService({ runs: this.reviewRepo }));
   }
 
+  /** Multi-run reads (M7): `GET /pulls/:id/multi-agent`, `GET /agents/run-estimates`. */
+  get multiAgentQueryService(): MultiAgentQueryService {
+    return (this._multiAgentQueryService ??= new MultiAgentQueryService({ runs: this.reviewRepo }));
+  }
+
   /**
    * Project context (M5): repo doc scan, per-repo agent / skill doc
    * attachments, and the docs a review run sends. Tokens use the same
@@ -365,6 +376,40 @@ export class Container {
       systemPrompt: () => loadPromptTemplate('brief.system.md'),
       wrap: wrapUntrusted,
       timeoutMs: BRIEF_LIMITS.timeoutMs,
+    }));
+  }
+
+  /** Export to CI (M6): file generation, export PR / zip, import of Actions runs. No LLM. */
+  get ciService(): CiService {
+    return (this._ciService ??= new CiService({
+      store: new CiRepository(this.db),
+      agents: {
+        get: async (workspaceId, agentId) => {
+          const row = await this.agentsRepo.getById(workspaceId, agentId);
+          return row && {
+            id: row.id,
+            name: row.name,
+            version: row.version,
+            provider: row.provider,
+            model: row.model,
+            systemPrompt: row.systemPrompt,
+            strategy: row.strategy,
+            ciFailOn: row.ciFailOn,
+          };
+        },
+        activeSkills: async (agentId) =>
+          (await this.agentsRepo.linkedSkills(agentId))
+            .filter((l) => l.enabled && l.skill.enabled)
+            .map((l) => ({ id: l.skill.id, name: l.skill.name, body: l.skill.body })),
+      },
+      github: () => this.github(),
+      readBundle: () =>
+        readFile(this.config.runnerBundlePath, 'utf8').catch((err: NodeJS.ErrnoException) => {
+          if (err.code === 'ENOENT') return null;
+          throw err;
+        }),
+      zip: zipTextFiles,
+      readZipText: (archive, path, maxBytes) => this.skillArchive.readText(archive, path, maxBytes),
     }));
   }
 

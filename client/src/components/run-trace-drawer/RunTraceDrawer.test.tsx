@@ -19,25 +19,79 @@ const TRACE: RunTrace = {
   ],
 };
 
+let savedTrace: RunTrace | undefined = TRACE;
+let stream: { events: { t: string; kind: string; msg: string }[]; running: boolean } = { events: [], running: false };
+const useRunTrace = vi.fn((_runId: string, enabled: boolean) => ({
+  data: enabled ? savedTrace : undefined,
+  isLoading: false,
+}));
+const useRunEvents = vi.fn<(runIds: string[]) => typeof stream>(() => stream);
+
 vi.mock("@/lib/hooks/trace", () => ({
-  useRunTrace: () => ({ data: TRACE, isLoading: false }),
+  useRunTrace: (runId: string, enabled: boolean) => useRunTrace(runId, enabled),
 }));
 vi.mock("@/lib/hooks/reviews", () => ({
-  useRunEvents: () => ({ events: [], running: false }),
+  useRunEvents: (runIds: string[]) => useRunEvents(runIds),
 }));
 
 import RunTraceDrawer from "./RunTraceDrawer";
 import { TraceBody } from "./_components/TraceBody";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  savedTrace = TRACE;
+  stream = { events: [], running: false };
+  useRunTrace.mockClear();
+  useRunEvents.mockClear();
+});
 
-function renderWithIntl(ui: React.ReactElement) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={{ runs: messages }}>
-      <div data-theme="dark">{ui}</div>
-    </NextIntlClientProvider>,
-  );
-}
+const withIntl = (ui: React.ReactElement) => (
+  <NextIntlClientProvider locale="en" messages={{ runs: messages }}>
+    <div data-theme="dark">{ui}</div>
+  </NextIntlClientProvider>
+);
+const renderWithIntl = (ui: React.ReactElement) => render(withIntl(ui));
+
+describe("M7 drawer of a run in progress", () => {
+  const drawer = (running: boolean) => withIntl(<RunTraceDrawer runId="r1" running={running} onClose={() => {}} />);
+
+  it("opens on the live log; when the run ends the tab and lines stay and the trace becomes available", () => {
+    stream = { events: [{ t: "00.10", kind: "info", msg: "Calling the model" }], running: true };
+    const { rerender } = render(drawer(true));
+    expect(screen.getByText("Calling the model")).toBeInTheDocument();
+    expect(useRunEvents).toHaveBeenLastCalledWith(["r1"]);
+    expect(useRunTrace).toHaveBeenLastCalledWith("r1", false);
+
+    // The parent's poll reports "done" before the stream closes: still streaming.
+    rerender(drawer(false));
+    expect(useRunEvents).toHaveBeenLastCalledWith(["r1"]);
+    expect(useRunTrace).toHaveBeenLastCalledWith("r1", false);
+
+    stream = { ...stream, running: false };
+    rerender(drawer(false));
+    expect(screen.getByText("Calling the model")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Filter log…")).toBeInTheDocument();
+    expect(useRunTrace).toHaveBeenLastCalledWith("r1", true);
+    fireEvent.click(screen.getByText("trace"));
+    expect(screen.getByText("Configuration")).toBeInTheDocument();
+  });
+
+  it("a finished run opens on Trace, without a stream, with its saved log", () => {
+    render(drawer(false));
+    expect(screen.getByText("Configuration")).toBeInTheDocument();
+    expect(useRunEvents).toHaveBeenLastCalledWith([]);
+    expect(screen.getByRole("button", { name: "Copy raw output" })).toBeEnabled();
+    fireEvent.click(screen.getByText("log"));
+    expect(screen.getByText("Starting review with agent Security")).toBeInTheDocument();
+  });
+
+  it("shows the existing text when a finished run has no trace", () => {
+    savedTrace = undefined;
+    render(drawer(false));
+    expect(screen.getByText("No trace available yet.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy raw output" })).toBeDisabled();
+  });
+});
 
 describe("A5 Run Trace drawer (smoke)", () => {
   it("renders the trace tabs and stats", () => {

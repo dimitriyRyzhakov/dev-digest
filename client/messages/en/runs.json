@@ -1,16 +1,52 @@
 {
   "viewTrace": "View trace",
+  "viewTraceOf": "View trace: {agent}",
+  "deletedAgent": "Deleted agent",
+  "partial": "{value} (partial)",
+  "status": {
+    "running": "running",
+    "done": "done",
+    "failed": "failed",
+    "cancelled": "cancelled"
+  },
+  "history": {
+    "title": "Recent runs",
+    "loadErrorTitle": "Couldn't load the recent runs",
+    "agents": "{count, plural, one {# agent} other {# agents}}",
+    "status": {
+      "running": "running",
+      "done": "done",
+      "incomplete": "incomplete"
+    }
+  },
+  "configure": {
+    "crumb": "Configure run",
+    "title": "Run a Multi-Agent Review",
+    "subtitle": "Pick a pull request and choose which agents to fan out — they run in parallel and you compare their findings side by side.",
+    "stepPr": "Pull request",
+    "stepAgents": "Agents to run",
+    "noPulls": "No pull requests in this repo yet.",
+    "viewLatest": "View latest run",
+    "pickFirstTitle": "Pick a pull request first",
+    "pickFirstBody": "Choose which PR to review above, then select the agents to run on it.",
+    "selectAll": "Select all",
+    "loadErrorTitle": "Couldn't load the agents",
+    "pullsErrorTitle": "Couldn't load the pull requests",
+    "total": "≈ {duration} · {cost}"
+  },
   "finding": {
     "trifecta": "trifecta"
   },
   "column": {
     "noFindings": "No findings.",
+    "score": "Score {score} of 100",
     "findingsCount": "{count, plural, one {# finding} other {# findings}}"
   },
   "conflicts": {
     "title": "Where agents disagree",
     "onlyConflicts": "Show only conflicts",
     "empty": "No conflicts — the agents agree on every flagged location.",
+    "noGroups": "No findings to compare yet.",
     "didNotFlag": "did not flag"
   },
   "tabs": {
@@ -132,16 +168,18 @@
   },
   "page": {
     "title": "Multi-Agent Review",
-    "subtitle": "this PR through every enabled agent in parallel",
-    "selectPr": "Select PR",
+    "subtitle": "{count, plural, one {# selected agent} other {# selected agents}} · parallel",
+    "loadErrorTitle": "Couldn't load this multi-agent run",
+    "selectPr": "Select a pull request…",
     "prItem": "#{number} · {title}",
+    "viewLabel": "Results view",
     "view": {
-      "columns": "columns",
-      "tabs": "tabs"
+      "columns": "Columns",
+      "tabs": "Tabs"
     },
     "runAll": "Run all agents",
     "running": "Running…",
-    "meta": "{count} agents · fan-out via p-queue · {duration}s total · {cost}",
+    "meta": "{count, plural, one {# agent} other {# agents}} · {duration} total · {cost}",
     "noAgents": {
       "title": "Enable agents to run reviews",
       "body": "Multi-agent review runs the PR through every enabled agent in parallel. You have no agents enabled yet.",

@@ -2,7 +2,7 @@
 
 Bundled CI runner. A standalone package (`@devdigest/agent-runner`, not part of any workspace)
 that is ncc-compiled into a single self-contained `dist/index.js`, embedded as
-`.devdigest/runner/index.js` in the exported `devdigest/ci` PR, and executed by the **target
+`.devdigest/runner/index.mjs` in the exported `devdigest/ci` PR, and executed by the **target
 repo's own GitHub Actions** — entirely outside this repo's server, its DI graph, and its Postgres
 instance.
 
@@ -22,7 +22,7 @@ agent-runner/
 ## What This Package Does
 
 1. Reads the checked-in `.devdigest/agents/<slug>.yaml` manifest and `.devdigest/skills/*.md` from
-   the target repo's working tree (validated against `AgentManifest` before use).
+   the checked-out working tree, the default branch (validated against `AgentManifest` before use).
 2. Assembles the PR diff + PR body/title from CI context and runs them through the same
    `reviewer-core` pipeline a local studio run uses (`assemblePrompt` / `wrapUntrusted` /
    `groundFindings` / deterministic verdict).

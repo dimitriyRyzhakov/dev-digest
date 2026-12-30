@@ -60,8 +60,13 @@ export interface SkillLinkInput {
 export class AgentsRepository {
   constructor(private db: Db) {}
 
+  /** By name, then id: a stable order, so editing an agent never moves it. */
   async list(workspaceId: string): Promise<AgentRow[]> {
-    return this.db.select().from(t.agents).where(eq(t.agents.workspaceId, workspaceId));
+    return this.db
+      .select()
+      .from(t.agents)
+      .where(eq(t.agents.workspaceId, workspaceId))
+      .orderBy(asc(t.agents.name), asc(t.agents.id));
   }
 
   async listEnabled(workspaceId: string): Promise<AgentRow[]> {

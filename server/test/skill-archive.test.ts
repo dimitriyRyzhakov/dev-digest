@@ -84,4 +84,17 @@ describe('SkillsService.previewImport', () => {
     const big = new Uint8Array(2 * 1024 * 1024 + 1);
     expect(() => service.previewImport('big.md', b64(big))).toThrow(/too large/);
   });
+
+  it('rejects a tiny archive that claims millions of entries instead of looping over them', () => {
+    // A ZIP64 end record, its locator and the plain end record: 98 bytes in total.
+    const b = Buffer.alloc(98);
+    b.writeUInt32LE(0x06064b50, 0);
+    b.writeUInt32LE(0xffffffff, 32); // entry count
+    b.writeUInt32LE(0x07064b50, 56);
+    b.writeUInt32LE(0x06054b50, 76);
+    b.writeUInt16LE(0xffff, 84);
+    b.writeUInt16LE(0xffff, 86);
+    b.writeUInt32LE(0xffffffff, 92);
+    expect(() => new FflateSkillArchive().readText(new Uint8Array(b), 'x', 10)).toThrow(/entries/i);
+  }, 5_000);
 });

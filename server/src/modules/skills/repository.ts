@@ -160,6 +160,8 @@ export class SkillsRepository implements SkillStore {
       .where(
         and(
           eq(t.agentRuns.workspaceId, workspaceId),
+          // CI runs have no trace, so they would only lower the pull rate.
+          eq(t.agentRuns.source, 'local'),
           recent,
           inArray(t.agentRuns.agentId, linkedAgents),
         ),
